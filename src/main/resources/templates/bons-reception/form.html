@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Nouveau Bon de réception - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Nouveau bon de réception</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home"><a th:href="@{/}"><i class="icon-home"></i></a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a th:href="@{/bons-reception}">Bons de réception</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item">Nouveau</li>
+                </ul>
+            </div>
+
+            <form th:action="@{/bons-reception/save}" method="post" id="brForm">
+                <!-- Sélection du BC -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">Informations de réception</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Bon de commande <span class="text-danger">*</span></label>
+                                    <select name="bonCommandeId" id="bonCommandeId" class="form-select" required
+                                            onchange="chargerLignesBC()">
+                                        <option value="">-- Sélectionner un BC --</option>
+                                        <option th:each="bc : ${bonsCommandeEnLivraison}" 
+                                                th:value="${bc.id}" 
+                                                th:text="${bc.numeroBonCommande + ' - ' + bc.fournisseur.nom}"
+                                                th:selected="${selectedBC != null && selectedBC == bc.id}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">N° BL Fournisseur <span class="text-danger">*</span></label>
+                                    <input type="text" name="numeroBLFournisseur" class="form-control" required
+                                           placeholder="Numéro du bon de livraison fournisseur">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Date BL Fournisseur</label>
+                                    <input type="date" name="dateBLFournisseur" class="form-control">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Date de réception</label>
+                                    <input type="datetime-local" name="dateReception" class="form-control" 
+                                           th:value="${#temporals.format(T(java.time.LocalDateTime).now(), 'yyyy-MM-dd''T''HH:mm')}">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Dépôt de réception <span class="text-danger">*</span></label>
+                                    <select name="depotId" class="form-select" required>
+                                        <option value="">-- Sélectionner --</option>
+                                        <option th:each="depot : ${depots}" 
+                                                th:value="${depot.id}" th:text="${depot.nom}"></option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label class="form-label">Transporteur</label>
+                                    <input type="text" name="transporteur" class="form-control"
+                                           placeholder="Nom du transporteur">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lignes de réception -->
+                <div class="card" id="lignesCard" style="display: none;">
+                    <div class="card-header">
+                        <h4 class="card-title">Articles à réceptionner</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fa fa-info-circle"></i>
+                            Comparez les quantités reçues avec celles du BL fournisseur. 
+                            Tout écart doit être documenté.
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-bordered" id="tableLignes">
+                                <thead>
+                                    <tr>
+                                        <th>Article</th>
+                                        <th>Qté commandée</th>
+                                        <th>Qté déjà reçue</th>
+                                        <th>Qté BL Fournisseur</th>
+                                        <th>Qté réceptionnée</th>
+                                        <th>État</th>
+                                        <th>Motif écart</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="lignesContainer">
+                                    <!-- Lignes chargées dynamiquement -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Observations -->
+                <div class="card" id="observationsCard" style="display: none;">
+                    <div class="card-header">
+                        <h4 class="card-title">Observations et contrôle qualité</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">État général de la livraison</label>
+                                    <select name="etatLivraison" class="form-select">
+                                        <option value="BON">Bon état</option>
+                                        <option value="ACCEPTABLE">Acceptable</option>
+                                        <option value="DETERIORE">Détérioré</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">Emballage</label>
+                                    <select name="etatEmballage" class="form-select">
+                                        <option value="INTACT">Intact</option>
+                                        <option value="ABIME">Abîmé</option>
+                                        <option value="OUVERT">Ouvert</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Observations générales</label>
+                            <textarea name="observations" class="form-control" rows="3"
+                                      placeholder="Notes sur la réception, anomalies constatées..."></textarea>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" name="controleQualiteEffectue" id="controleQualite" class="form-check-input">
+                            <label class="form-check-label" for="controleQualite">
+                                Contrôle qualité effectué
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="card" id="actionsCard" style="display: none;">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <a th:href="@{/bons-reception}" class="btn btn-secondary">
+                                <i class="fa fa-arrow-left"></i> Retour
+                            </a>
+                            <div>
+                                <button type="submit" name="action" value="save" class="btn btn-primary me-2">
+                                    <i class="fa fa-save"></i> Enregistrer (Brouillon)
+                                </button>
+                                <button type="submit" name="action" value="validate" class="btn btn-success">
+                                    <i class="fa fa-check"></i> Enregistrer et Valider
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script th:inline="javascript">
+    const selectedBC = [[${selectedBC}]];
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (selectedBC) {
+            document.getElementById('bonCommandeId').value = selectedBC;
+            chargerLignesBC();
+        }
+    });
+
+    function chargerLignesBC() {
+        const bcId = document.getElementById('bonCommandeId').value;
+        if (!bcId) {
+            document.getElementById('lignesCard').style.display = 'none';
+            document.getElementById('observationsCard').style.display = 'none';
+            document.getElementById('actionsCard').style.display = 'none';
+            return;
+        }
+
+        fetch('/api/bons-commande/' + bcId + '/lignes')
+            .then(r => r.json())
+            .then(data => {
+                const container = document.getElementById('lignesContainer');
+                container.innerHTML = '';
+
+                data.lignes.forEach((ligne, index) => {
+                    const restant = ligne.quantite - ligne.quantiteLivree;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>
+                            <strong>${ligne.article.designation}</strong>
+                            <br><small class="text-muted">${ligne.article.reference}</small>
+                            <input type="hidden" name="lignes[${index}].ligneCommandeId" value="${ligne.id}">
+                        </td>
+                        <td>${ligne.quantite} ${ligne.article.unite}</td>
+                        <td>${ligne.quantiteLivree} ${ligne.article.unite}</td>
+                        <td>
+                            <input type="number" name="lignes[${index}].quantiteBL" 
+                                   class="form-control form-control-sm quantite-bl" 
+                                   value="${restant}" step="0.01" min="0"
+                                   onchange="verifierEcart(this, ${index})">
+                        </td>
+                        <td>
+                            <input type="number" name="lignes[${index}].quantiteRecue" 
+                                   class="form-control form-control-sm quantite-recue" 
+                                   value="${restant}" step="0.01" min="0" max="${restant}"
+                                   onchange="verifierEcart(this, ${index})">
+                        </td>
+                        <td>
+                            <select name="lignes[${index}].etat" class="form-select form-select-sm">
+                                <option value="CONFORME">Conforme</option>
+                                <option value="NON_CONFORME">Non conforme</option>
+                                <option value="PARTIEL">Partiel</option>
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" name="lignes[${index}].motifEcart" 
+                                   class="form-control form-control-sm motif-ecart"
+                                   placeholder="Si écart, préciser..."
+                                   id="motif-${index}" disabled>
+                        </td>
+                    `;
+                    container.appendChild(tr);
+                });
+
+                document.getElementById('lignesCard').style.display = 'block';
+                document.getElementById('observationsCard').style.display = 'block';
+                document.getElementById('actionsCard').style.display = 'block';
+            });
+    }
+
+    function verifierEcart(input, index) {
+        const row = input.closest('tr');
+        const qteBL = parseFloat(row.querySelector('.quantite-bl').value) || 0;
+        const qteRecue = parseFloat(row.querySelector('.quantite-recue').value) || 0;
+        const motifInput = document.getElementById('motif-' + index);
+
+        if (qteBL !== qteRecue) {
+            motifInput.disabled = false;
+            motifInput.required = true;
+            row.classList.add('table-warning');
+        } else {
+            motifInput.disabled = true;
+            motifInput.required = false;
+            motifInput.value = '';
+            row.classList.remove('table-warning');
+        }
+    }
+</script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Rapports Stock</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <div class="row">
+            <div class="col-12">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-chart-bar me-2"></i>Rapports de Gestion des Stocks
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-4">
+                            Accédez aux différents rapports de valorisation, variations de coût et analyse des écarts.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Rapport Valorisation -->
+            <div class="col-md-4">
+                <div class="card card-round">
+                    <div class="card-body text-center">
+                        <div class="avatar avatar-xl bg-primary-gradient rounded-circle mb-3">
+                            <i class="fas fa-coins text-white fa-2x"></i>
+                        </div>
+                        <h5>Valorisation Stock</h5>
+                        <p class="text-muted">
+                            Comparaison FIFO / LIFO / CMUP avec calcul des écarts par article
+                        </p>
+                        <a th:href="@{/stocks/rapports/valorisation}" class="btn btn-primary btn-round">
+                            <i class="fas fa-chart-line me-2"></i>Voir le rapport
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Variations de Coût -->
+            <div class="col-md-4">
+                <div class="card card-round">
+                    <div class="card-body text-center">
+                        <div class="avatar avatar-xl bg-warning-gradient rounded-circle mb-3">
+                            <i class="fas fa-exchange-alt text-white fa-2x"></i>
+                        </div>
+                        <h5>Variations de Coût</h5>
+                        <p class="text-muted">
+                            Suivi des hausses et baisses significatives des coûts unitaires
+                        </p>
+                        <a th:href="@{/stocks/rapports/variations-cout}" class="btn btn-warning btn-round">
+                            <i class="fas fa-chart-area me-2"></i>Voir le rapport
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Écarts de Valorisation -->
+            <div class="col-md-4">
+                <div class="card card-round">
+                    <div class="card-body text-center">
+                        <div class="avatar avatar-xl bg-danger-gradient rounded-circle mb-3">
+                            <i class="fas fa-balance-scale text-white fa-2x"></i>
+                        </div>
+                        <h5>Écarts de Valorisation</h5>
+                        <p class="text-muted">
+                            Analyse des écarts significatifs entre méthodes de valorisation
+                        </p>
+                        <a th:href="@{/stocks/rapports/ecarts}" class="btn btn-danger btn-round">
+                            <i class="fas fa-not-equal me-2"></i>Voir le rapport
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-4">
+            <!-- Mouvements Rétrodatés -->
+            <div class="col-md-6">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-history me-2"></i>Mouvements Rétrodatés
+                        </div>
+                        <span th:if="${demandesEnAttente > 0}" 
+                              class="badge bg-danger ms-2" th:text="${demandesEnAttente}">0</span>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">
+                            Gestion des demandes de mouvements sur périodes passées ou clôturées.
+                        </p>
+                        <a th:href="@{/stocks/rapports/mouvements-retrodates}" class="btn btn-secondary btn-round">
+                            <i class="fas fa-clock me-2"></i>Gérer les demandes
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clôture Mensuelle -->
+            <div class="col-md-6">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-lock me-2"></i>Clôture & Gel
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted">
+                            Clôture mensuelle des stocks et gel des valorisations pour la comptabilité.
+                        </p>
+                        <a th:href="@{/stocks/cloture}" class="btn btn-info btn-round">
+                            <i class="fas fa-calendar-check me-2"></i>Clôture mensuelle
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Période courante -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card card-round bg-light">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-calendar-alt me-2"></i>
+                                    Période courante : 
+                                    <span class="fw-bold" 
+                                          th:text="${periodeCourante != null ? periodeCourante : (moisCourant + '/' + anneeCourante)}">
+                                        Janvier 2026
+                                    </span>
+                                </h6>
+                            </div>
+                            <div class="col-md-6 text-end">
+                                <form th:action="@{/stocks/rapports/ecarts/enregistrer}" method="post" class="d-inline">
+                                    <input type="hidden" name="mois" th:value="${moisCourant}">
+                                    <input type="hidden" name="annee" th:value="${anneeCourante}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-save me-1"></i>Enregistrer les écarts du mois
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

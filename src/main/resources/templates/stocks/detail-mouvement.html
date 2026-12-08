@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Détail Mouvement</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks/mouvements}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour à la liste
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Message si mouvement non trouvé -->
+        <div th:if="${mouvement == null}" class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle me-2"></i>Mouvement non trouvé
+            <a th:href="@{/stocks/mouvements}" class="btn btn-sm btn-secondary ms-3">Retour à la liste</a>
+        </div>
+        
+        <div th:if="${mouvement != null}" class="row">
+            <!-- Informations principales -->
+            <div class="col-md-8">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <span th:if="${mouvement.typeMouvement?.sens == 'E'}" class="badge bg-success me-2">ENTRÉE</span>
+                            <span th:if="${mouvement.typeMouvement?.sens == 'S'}" class="badge bg-danger me-2">SORTIE</span>
+                            <span th:text="${mouvement.numeroMouvement ?: '-'}">MVT-2026-001</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-muted mb-2">INFORMATIONS GÉNÉRALES</h6>
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-muted">Date/Heure:</td>
+                                        <td th:text="${mouvement.dateMouvement != null ? #temporals.format(mouvement.dateMouvement, 'dd/MM/yyyy HH:mm:ss') : '-'}">01/01/2026 10:30:00</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Type:</td>
+                                        <td th:text="${mouvement.typeMouvement?.libelle ?: '-'}">Réception Fournisseur</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Référence:</td>
+                                        <td th:text="${mouvement.referenceDocument ?: '-'}">BR-001</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Par:</td>
+                                        <td th:text="${mouvement.utilisateur?.username ?: 'Système'}">John Doe</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-muted mb-2">ARTICLE</h6>
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-muted">Code:</td>
+                                        <td>
+                                            <a th:if="${mouvement.article != null}" th:href="@{/stocks/articles/{id}(id=${mouvement.article.idArticle})}"
+                                               th:text="${mouvement.article.codeArticle}">ART-001</a>
+                                            <span th:if="${mouvement.article == null}" class="text-muted">-</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Désignation:</td>
+                                        <td th:text="${mouvement.article.designation}">Désignation article</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Famille:</td>
+                                        <td th:text="${mouvement.article.familleArticle?.nom ?: '-'}">Famille</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Unité:</td>
+                                        <td th:text="${mouvement.article.uniteStock}">UNITE</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-muted mb-2">EMPLACEMENT</h6>
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-muted">Dépôt:</td>
+                                        <td th:text="${mouvement.depot.nom}">Dépôt Central</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Emplacement:</td>
+                                        <td th:text="${mouvement.emplacement?.codeEmplacement ?: '-'}">EMP-A1</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6" th:if="${mouvement.lotArticle != null}">
+                                <h6 class="text-muted mb-2">LOT</h6>
+                                <table class="table table-sm table-borderless">
+                                    <tr>
+                                        <td class="text-muted">N° Lot:</td>
+                                        <td th:text="${mouvement.lotArticle.numeroLot}">LOT-001</td>
+                                    </tr>
+                                    <tr th:if="${mouvement.lotArticle.numeroSerie != null}">
+                                        <td class="text-muted">N° Série:</td>
+                                        <td th:text="${mouvement.lotArticle.numeroSerie}">SN-001</td>
+                                    </tr>
+                                    <tr th:if="${mouvement.lotArticle.dlc != null}">
+                                        <td class="text-muted">DLC:</td>
+                                        <td th:text="${#temporals.format(mouvement.lotArticle.dlc, 'dd/MM/yyyy')}">01/12/2026</td>
+                                    </tr>
+                                    <tr th:if="${mouvement.lotArticle.dluo != null}">
+                                        <td class="text-muted">DLUO:</td>
+                                        <td th:text="${#temporals.format(mouvement.lotArticle.dluo, 'dd/MM/yyyy')}">01/12/2026</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations de valorisation -->
+                <div class="card card-round mt-3" th:if="${mouvementValorise != null}">
+                    <div class="card-header bg-info text-white">
+                        <div class="card-title">
+                            <i class="fas fa-calculator me-2"></i>Valorisation
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-4">
+                                <h4 class="mb-1" th:text="${#numbers.formatDecimal(mouvementValorise.coutUnitaireApplique, 0, 'COMMA', 2, 'POINT') + ' MGA'}">1000.00 MGA</h4>
+                                <p class="text-muted mb-0">Coût unitaire appliqué</p>
+                            </div>
+                            <div class="col-md-4">
+                                <h4 class="mb-1" th:text="${#numbers.formatDecimal(mouvementValorise.valeurMouvement, 0, 'COMMA', 0, 'POINT') + ' MGA'}">100 000 MGA</h4>
+                                <p class="text-muted mb-0">Valeur du mouvement</p>
+                            </div>
+                            <div class="col-md-4">
+                                <span class="badge bg-primary p-2" th:text="${mouvementValorise.methodeAppliquee}">CMUP</span>
+                                <p class="text-muted mb-0">Méthode appliquée</p>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <h6 class="text-muted mb-3">IMPACT SUR LE STOCK</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <small class="text-muted">Avant mouvement</small>
+                                        <h5 th:text="${#numbers.formatDecimal(mouvementValorise.quantiteAvant, 0, 'COMMA', 2, 'POINT') + ' ' + mouvement.article.uniteStock}">500.00 U</h5>
+                                        <small class="text-muted">CMUP:</small>
+                                        <span th:text="${#numbers.formatDecimal(mouvementValorise.cmupAvant, 0, 'COMMA', 2, 'POINT') + ' MGA'}">950.00 MGA</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <small class="text-muted">Après mouvement</small>
+                                        <h5 th:classappend="${mouvement.typeMouvement.sens == 'E'} ? 'text-success' : 'text-danger'"
+                                            th:text="${#numbers.formatDecimal(mouvementValorise.quantiteApres, 0, 'COMMA', 2, 'POINT') + ' ' + mouvement.article.uniteStock}">600.00 U</h5>
+                                        <small class="text-muted">CMUP:</small>
+                                        <span th:text="${#numbers.formatDecimal(mouvementValorise.cmupApres, 0, 'COMMA', 2, 'POINT') + ' MGA'}">958.33 MGA</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau latéral -->
+            <div class="col-md-4">
+                <!-- Résumé financier -->
+                <div class="card card-round">
+                    <div class="card-header" th:classappend="${mouvement.typeMouvement.sens == 'E'} ? 'bg-success text-white' : 'bg-danger text-white'">
+                        <div class="card-title">
+                            <i class="fas fa-coins me-2"></i>Valeur
+                        </div>
+                    </div>
+                    <div class="card-body text-center">
+                        <h3 th:classappend="${mouvement.typeMouvement.sens == 'E'} ? 'text-success' : 'text-danger'">
+                            <span th:if="${mouvement.typeMouvement.sens == 'E'}">+</span>
+                            <span th:if="${mouvement.typeMouvement.sens == 'S'}">-</span>
+                            <span th:text="${#numbers.formatDecimal(mouvement.quantite, 0, 'COMMA', 2, 'POINT')}">100.00</span>
+                            <small th:text="${mouvement.article.uniteStock}">U</small>
+                        </h3>
+                        <hr>
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td>Coût unitaire:</td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(mouvement.coutUnitaireMouvement ?: 0, 0, 'COMMA', 2, 'POINT') + ' MGA'}">1000.00 MGA</td>
+                            </tr>
+                            <tr>
+                                <td>Valeur totale:</td>
+                                <td class="text-end fw-bold h5" th:text="${#numbers.formatDecimal(mouvement.valeurMouvement ?: 0, 0, 'COMMA', 0, 'POINT') + ' MGA'}">100 000 MGA</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Commentaire -->
+                <div class="card card-round mt-3" th:if="${mouvement.commentaire != null && !mouvement.commentaire.isEmpty()}">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-comment me-2"></i>Commentaire
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-0" th:text="${mouvement.commentaire}">Commentaire du mouvement</p>
+                    </div>
+                </div>
+
+                <!-- Historique article -->
+                <div class="card card-round mt-3">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-history me-2"></i>Actions rapides
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/stocks/articles/{id}(id=${mouvement.article.idArticle})}" 
+                               class="btn btn-outline-primary">
+                                <i class="fas fa-box me-2"></i>Voir stock article
+                            </a>
+                            <a th:href="@{/stocks/mouvements(articleId=${mouvement.article.idArticle})}" 
+                               class="btn btn-outline-secondary">
+                                <i class="fas fa-list me-2"></i>Autres mouvements article
+                            </a>
+                            <a th:href="@{/stocks/valorisation(articleId=${mouvement.article.idArticle})}" 
+                               class="btn btn-outline-info">
+                                <i class="fas fa-calculator me-2"></i>Valorisation article
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Dépôts</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Page Actions -->
+        <div class="d-flex justify-content-end mb-3">
+            <a th:href="@{/depots/new}" class="btn btn-primary btn-round">
+                <i class="fas fa-plus me-2"></i>Nouveau Dépôt
+            </a>
+        </div>
+
+        <!-- Depots Cards View -->
+        <div class="row" th:if="${depots != null and !depots.empty}">
+            <div class="col-lg-4 col-md-6 mb-4" th:each="depot : ${depots}">
+                <div class="card card-round h-100">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title" th:text="${depot.nom}">Dépôt Principal</div>
+                            <span class="badge badge-info" th:text="${depot.typeDepot}">PRINCIPAL</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <small class="text-muted">Code:</small>
+                            <p class="mb-0 fw-bold" th:text="${depot.code}">DEP001</p>
+                        </div>
+                        <div class="mb-3">
+                            <small class="text-muted">Type:</small>
+                            <p class="mb-0">
+                                <span class="badge badge-info" th:text="${depot.typeDepot}">PRINCIPAL</span>
+                            </p>
+                        </div>
+                        <div class="mb-3" th:if="${depot.site}">
+                            <small class="text-muted">Site:</small>
+                            <p class="mb-0" th:text="${depot.site?.nom ?: 'Non renseigné'}">Site Principal</p>
+                        </div>
+                        <div class="mb-3" th:if="${depot.responsable}">
+                            <small class="text-muted">Responsable:</small>
+                            <p class="mb-0" th:text="${depot.responsable?.username}">Jean Dupont</p>
+                        </div>
+
+                        <!-- Stats -->
+                        <div class="row text-center border-top pt-3 mt-3">
+                            <div class="col-6">
+                                <div class="text-muted small">Capacité Max</div>
+                                <div class="fw-bold" th:text="${depot.capaciteMax != null ? #numbers.formatDecimal(depot.capaciteMax, 0, 'COMMA', 0, 'POINT') : '-'}">-</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="text-muted small">ID</div>
+                                <div class="fw-bold" th:text="${depot.idDepot}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="d-flex justify-content-between">
+                            <a th:href="@{/depots/{id}(id=${depot.idDepot})}" class="btn btn-sm btn-info">
+                                <i class="fas fa-eye me-1"></i>Voir
+                            </a>
+                            <a th:href="@{/depots/{id}/edit(id=${depot.idDepot})}" class="btn btn-sm btn-warning">
+                                <i class="fas fa-edit me-1"></i>Modifier
+                            </a>
+                            <button type="button" class="btn btn-sm btn-danger btn-delete"
+                                    th:data-id="${depot.idDepot}"
+                                    th:data-name="${depot.nom}">
+                                <i class="fas fa-trash me-1"></i>Supprimer
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div class="card card-round" th:if="${depots == null or depots.empty}">
+            <div class="card-body text-center py-5">
+                <i class="fas fa-warehouse fa-4x text-muted mb-4"></i>
+                <h4 class="text-muted">Aucun dépôt configuré</h4>
+                <p class="text-muted">Commencez par créer votre premier dépôt de stockage.</p>
+                <a th:href="@{/depots/new}" class="btn btn-primary btn-round">
+                    <i class="fas fa-plus me-2"></i>Créer un dépôt
+                </a>
+            </div>
+        </div>
+
+        <!-- Delete Modal -->
+        <div class="modal fade" id="deleteModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Confirmer la suppression</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Êtes-vous sûr de vouloir supprimer le dépôt <strong id="depotName"></strong> ?</p>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Cette action supprimera également tous les emplacements associés.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form th:action="@{/depots/delete}" method="post">
+                            <input type="hidden" name="id" id="deleteId">
+                            <button type="submit" class="btn btn-danger">Supprimer</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script>
+            $(document).ready(function() {
+                $('.btn-delete').on('click', function() {
+                    $('#deleteId').val($(this).data('id'));
+                    $('#depotName').text($(this).data('name'));
+                    $('#deleteModal').modal('show');
+                });
+            });
+        </script>
+    </th:block>
+</body>
+</html>

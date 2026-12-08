@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Comptages d'Inventaire</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/inventaire/plans}" class="btn btn-secondary btn-round me-2">
+            <i class="fas fa-clipboard-list me-2"></i>Plans
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Filtres -->
+        <div class="card card-round mb-4">
+            <div class="card-header">
+                <div class="card-title">Filtres</div>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/inventaire/comptages}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Dépôt</label>
+                        <select name="depotId" class="form-select">
+                            <option value="">Tous les dépôts</option>
+                            <option th:each="depot : ${depots}" 
+                                    th:value="${depot.idDepot}" 
+                                    th:text="${depot.nom}"
+                                    th:selected="${depot.idDepot == param.depotId}">Dépôt</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Statut</label>
+                        <select name="statut" class="form-select">
+                            <option value="">Tous les statuts</option>
+                            <option value="EN_ATTENTE" th:selected="${param.statut == 'EN_ATTENTE'}">En attente</option>
+                            <option value="EN_COURS" th:selected="${param.statut == 'EN_COURS'}">En cours</option>
+                            <option value="TERMINE" th:selected="${param.statut == 'TERMINE'}">Terminé</option>
+                            <option value="VALIDE" th:selected="${param.statut == 'VALIDE'}">Validé</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date début</label>
+                        <input type="date" name="dateDebut" class="form-control" th:value="${param.dateDebut}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date fin</label>
+                        <input type="date" name="dateFin" class="form-control" th:value="${param.dateFin}">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-round w-100">
+                            <i class="fas fa-search me-2"></i>Filtrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card card-round card-warning">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-big text-center text-white me-3">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div>
+                                <p class="card-category text-white-50 mb-0">En Attente</p>
+                                <h4 class="card-title text-white mb-0" th:text="${comptagesEnAttente != null ? comptagesEnAttente : 0}">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round card-info">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-big text-center text-white me-3">
+                                <i class="fas fa-spinner"></i>
+                            </div>
+                            <div>
+                                <p class="card-category text-white-50 mb-0">En Cours</p>
+                                <h4 class="card-title text-white mb-0" th:text="${comptagesEnCours != null ? comptagesEnCours : 0}">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round card-primary">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-big text-center text-white me-3">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div>
+                                <p class="card-category text-white-50 mb-0">Terminés</p>
+                                <h4 class="card-title text-white mb-0" th:text="${comptagesTermines != null ? comptagesTermines : 0}">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round card-success">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-big text-center text-white me-3">
+                                <i class="fas fa-clipboard-check"></i>
+                            </div>
+                            <div>
+                                <p class="card-category text-white-50 mb-0">Validés</p>
+                                <h4 class="card-title text-white mb-0" th:text="${comptagesValides != null ? comptagesValides : 0}">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des comptages -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-head-row">
+                    <div class="card-title">Liste des Comptages Effectués</div>
+                    <div class="card-tools">
+                        <span class="badge bg-info" th:text="'Total: ' + ${comptages != null ? #lists.size(comptages) : 0}">Total: 0</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="comptagesTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Plan</th>
+                                <th>Article</th>
+                                <th>Date Comptage</th>
+                                <th class="text-end">Qté Théorique</th>
+                                <th class="text-end">Qté Comptée</th>
+                                <th class="text-end">Écart</th>
+                                <th>Compteur</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="comptage : ${comptages}">
+                                <td th:text="${comptage.idComptageInventaire}">1</td>
+                                <td>
+                                    <a th:if="${comptage.plan != null}" 
+                                       th:href="@{/inventaire/plans/{id}(id=${comptage.plan.idPlanInventaire})}"
+                                       th:text="'Plan #' + ${comptage.plan.idPlanInventaire}">Plan #1</a>
+                                    <span th:unless="${comptage.plan != null}">-</span>
+                                </td>
+                                <td>
+                                    <span th:if="${comptage.article != null}" 
+                                          th:text="${comptage.article.codeArticle + ' - ' + comptage.article.designation}">Article</span>
+                                    <span th:unless="${comptage.article != null}">-</span>
+                                </td>
+                                <td th:text="${comptage.dateComptage != null ? #temporals.format(comptage.dateComptage, 'dd/MM/yyyy') : '-'}">01/01/2024</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(comptage.quantiteTheorique != null ? comptage.quantiteTheorique : 0, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(comptage.quantiteComptee != null ? comptage.quantiteComptee : 0, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                                <td class="text-end">
+                                    <th:block th:with="ecart=${comptage.quantiteComptee != null and comptage.quantiteTheorique != null ? comptage.quantiteComptee.subtract(comptage.quantiteTheorique) : null}">
+                                        <span th:if="${ecart != null and ecart.compareTo(T(java.math.BigDecimal).ZERO) > 0}" class="text-success fw-bold"
+                                              th:text="'+' + #numbers.formatDecimal(ecart, 1, 'COMMA', 2, 'POINT')">+0.00</span>
+                                        <span th:if="${ecart != null and ecart.compareTo(T(java.math.BigDecimal).ZERO) < 0}" class="text-danger fw-bold"
+                                              th:text="${#numbers.formatDecimal(ecart, 1, 'COMMA', 2, 'POINT')}">-0.00</span>
+                                        <span th:if="${ecart == null or ecart.compareTo(T(java.math.BigDecimal).ZERO) == 0}" class="text-muted">0.00</span>
+                                    </th:block>
+                                </td>
+                                <td th:text="${comptage.compteur != null ? comptage.compteur.username : '-'}">user</td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:if="${comptage.plan != null}" 
+                                           th:href="@{/inventaire/plans/{id}(id=${comptage.plan.idPlanInventaire})}" 
+                                           class="btn btn-outline-info" title="Voir le plan">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${comptages == null or #lists.isEmpty(comptages)}">
+                                <td colspan="9" class="text-center py-4">
+                                    <div class="text-muted">
+                                        <i class="fas fa-clipboard-list fa-3x mb-3"></i>
+                                        <p>Aucun comptage effectué</p>
+                                        <a th:href="@{/inventaire/plans}" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-plus me-2"></i>Accéder aux plans d'inventaire
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Historique des Mouvements</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour
+        </a>
+        <a th:href="@{/stocks/entree}" class="btn btn-success btn-round">
+            <i class="fas fa-plus me-2"></i>Nouvelle Entrée
+        </a>
+        <a th:href="@{/stocks/sortie}" class="btn btn-danger btn-round">
+            <i class="fas fa-minus me-2"></i>Nouvelle Sortie
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Filtres -->
+        <div class="card card-round mb-4">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-filter me-2"></i>Filtres de recherche
+                </div>
+                <div class="card-tools">
+                    <button class="btn btn-sm btn-link" type="button" data-bs-toggle="collapse" 
+                            data-bs-target="#filtresCollapse">
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="collapse show" id="filtresCollapse">
+                <div class="card-body">
+                    <form th:action="@{/stocks/mouvements}" method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Article</label>
+                            <select name="articleId" class="form-select">
+                                <option value="">Tous les articles</option>
+                                <option th:each="article : ${articles}" 
+                                        th:value="${article.idArticle}" 
+                                        th:text="${article.codeArticle + ' - ' + article.designation}"
+                                        th:selected="${articleId == article.idArticle}">Article</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Dépôt</label>
+                            <select name="depotId" class="form-select">
+                                <option value="">Tous les dépôts</option>
+                                <option th:each="depot : ${depots}" 
+                                        th:value="${depot.idDepot}" 
+                                        th:text="${depot.nom}"
+                                        th:selected="${depotId == depot.idDepot}">Dépôt</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Type</label>
+                            <select name="typeMouvement" class="form-select">
+                                <option value="">Tous</option>
+                                <option th:each="type : ${typesMouvement}" 
+                                        th:value="${type}" 
+                                        th:text="${type.libelle}"
+                                        th:selected="${typeMouvement == type}">Type</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Date début</label>
+                            <input type="date" name="dateDebut" class="form-control" th:value="${dateDebut}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Date fin</label>
+                            <input type="date" name="dateFin" class="form-control" th:value="${dateFin}">
+                        </div>
+                        <div class="col-md-1 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary btn-round w-100">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Résumé -->
+        <div class="row mb-4" th:if="${mouvements != null && !mouvements.isEmpty()}">
+            <div class="col-md-3">
+                <div class="card card-round bg-success text-white">
+                    <div class="card-body text-center">
+                        <h4 class="mb-0" th:text="${#numbers.formatDecimal(totalEntrees ?: 0, 0, 'COMMA', 2, 'POINT')}">0.00</h4>
+                        <p class="mb-0">Total Entrées</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round bg-danger text-white">
+                    <div class="card-body text-center">
+                        <h4 class="mb-0" th:text="${#numbers.formatDecimal(totalSorties ?: 0, 0, 'COMMA', 2, 'POINT')}">0.00</h4>
+                        <p class="mb-0">Total Sorties</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h4 class="mb-0" th:text="${#numbers.formatDecimal((totalEntrees ?: 0) - (totalSorties ?: 0), 0, 'COMMA', 2, 'POINT')}">0.00</h4>
+                        <p class="mb-0">Solde</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round bg-info text-white">
+                    <div class="card-body text-center">
+                        <h4 class="mb-0" th:text="${mouvements != null ? mouvements.totalElements : 0}">0</h4>
+                        <p class="mb-0">Nb Mouvements</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des mouvements -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-exchange-alt me-2"></i>Liste des Mouvements
+                </div>
+                <div class="card-tools">
+                    <a href="#" class="btn btn-sm btn-secondary" onclick="exportData('excel')">
+                        <i class="fas fa-file-excel me-1"></i>Excel
+                    </a>
+                    <a href="#" class="btn btn-sm btn-secondary" onclick="exportData('pdf')">
+                        <i class="fas fa-file-pdf me-1"></i>PDF
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>N° Mouvement</th>
+                                <th>Date/Heure</th>
+                                <th>Type</th>
+                                <th>Article</th>
+                                <th>Lot</th>
+                                <th>Dépôt</th>
+                                <th class="text-end">Quantité</th>
+                                <th class="text-end">Coût U.</th>
+                                <th class="text-end">Valeur</th>
+                                <th>Par</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="mvt : ${mouvements.content}">
+                                <td>
+                                    <a th:href="@{/stocks/mouvements/{id}(id=${mvt.idMouvementValorise})}" 
+                                       class="fw-bold" th:text="${mvt.numeroMouvement ?: '-'}">MVT-001</a>
+                                </td>
+                                <td>
+                                    <span th:text="${mvt.dateMouvement != null ? #temporals.format(mvt.dateMouvement, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026</span>
+                                </td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${mvt.typeMouvement?.sens == 'E'} ? 'bg-success' : 'bg-danger'"
+                                          th:text="${mvt.typeMouvement?.libelle ?: '-'}">
+                                        Entrée
+                                    </span>
+                                </td>
+                                <td>
+                                    <span th:text="${mvt.article?.codeArticle ?: '-'}">ART-001</span>
+                                    <br>
+                                    <small class="text-muted" th:text="${mvt.article?.designation ?: '-'}">Désignation</small>
+                                </td>
+                                <td>
+                                    <span th:if="${mvt.lotArticle != null}" 
+                                          th:text="${mvt.lotArticle.numeroLot}">LOT-001</span>
+                                    <span th:unless="${mvt.lotArticle != null}" class="text-muted">-</span>
+                                </td>
+                                <td th:text="${mvt.depot?.nom ?: '-'}">Dépôt Central</td>
+                                <td class="text-end">
+                                    <span th:classappend="${mvt.typeMouvement?.sens == 'E'} ? 'text-success' : 'text-danger'">
+                                        <span th:if="${mvt.typeMouvement?.sens == 'E'}">+</span>
+                                        <span th:if="${mvt.typeMouvement?.sens == 'S'}">-</span>
+                                        <span th:text="${#numbers.formatDecimal(mvt.quantite ?: 0, 0, 'COMMA', 2, 'POINT')}">100.00</span>
+                                        <span th:text="${mvt.article?.uniteStock ?: '-'}">U</span>
+                                    </span>
+                                </td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(mvt.coutUnitaireMouvement ?: 0, 0, 'COMMA', 2, 'POINT') + ' MGA'}">1000.00 MGA</td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(mvt.valeurMouvement ?: 0, 0, 'COMMA', 0, 'POINT') + ' MGA'}">100 000 MGA</td>
+                                <td>
+                                    <span th:if="${mvt.utilisateur != null}" 
+                                          th:text="${mvt.utilisateur.username}">Utilisateur</span>
+                                </td>
+                                <td class="text-center">
+                                    <a th:href="@{/stocks/mouvements/{id}(id=${mvt.idMouvementValorise})}" 
+                                       class="btn btn-sm btn-outline-primary" title="Détails">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${mouvements == null || mouvements.isEmpty()}">
+                                <td colspan="11" class="text-center py-4 text-muted">
+                                    <i class="fas fa-inbox fa-3x mb-3"></i>
+                                    <p>Aucun mouvement trouvé</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <!-- Pagination -->
+            <div class="card-footer" th:if="${mouvements != null && mouvements.totalPages > 1}">
+                <nav aria-label="Navigation">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${mouvements.first} ? 'disabled'">
+                            <a class="page-link" th:href="@{/stocks/mouvements(page=${mouvements.number - 1}, size=${mouvements.size})}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, mouvements.totalPages - 1)}"
+                            th:classappend="${i == mouvements.number} ? 'active'">
+                            <a class="page-link" th:href="@{/stocks/mouvements(page=${i}, size=${mouvements.size})}"
+                               th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item" th:classappend="${mouvements.last} ? 'disabled'">
+                            <a class="page-link" th:href="@{/stocks/mouvements(page=${mouvements.number + 1}, size=${mouvements.size})}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

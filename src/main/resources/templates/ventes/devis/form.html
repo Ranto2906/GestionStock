@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Formulaire Devis</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-file-alt me-2"></i>
+                <span th:text="${devis.idDevisClient != null ? 'Modifier le devis ' + devis.numeroDevis : 'Nouveau devis'}"></span>
+            </h1>
+            <a th:href="@{/ventes/devis}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour
+            </a>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <form th:action="@{/ventes/devis/enregistrer}" method="post" id="devisForm">
+            <input type="hidden" th:name="idDevisClient" th:value="${devis.idDevisClient}" />
+            
+            <div class="row">
+                <!-- Informations générales -->
+                <div class="col-lg-8">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Informations du devis</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">N° Devis</label>
+                                    <input type="text" class="form-control" th:value="${devis.numeroDevis}" readonly placeholder="Auto-généré" />
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label" for="dateDevis">Date du devis *</label>
+                                    <input type="date" class="form-control" id="dateDevis" name="dateDevis" 
+                                           th:value="${devis.dateDevis != null ? #temporals.format(devis.dateDevis, 'yyyy-MM-dd') : #temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}" required />
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label" for="dateValidite">Date de validité</label>
+                                    <input type="date" class="form-control" id="dateValidite" name="dateValidite" 
+                                           th:value="${devis.dateValidite != null ? #temporals.format(devis.dateValidite, 'yyyy-MM-dd') : ''}" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label" for="client">Client *</label>
+                                    <select class="form-select" id="client" name="clientId" required>
+                                        <option value="">Sélectionner un client</option>
+                                        <option th:each="c : ${clients}" th:value="${c.idClient}" 
+                                                th:text="${c.raisonSociale}"
+                                                th:selected="${devis.client?.idClient == c.idClient}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label" for="tauxRemise">Remise globale (%)</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="tauxRemise" name="tauxRemise" 
+                                               th:value="${devis.tauxRemise ?: 0}" min="0" max="100" step="0.01" 
+                                               onchange="calculerTotaux(); verifierPlafondRemise();" />
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                    <small id="remiseWarning" class="text-warning" style="display: none;">
+                                        ⚠️ Remise > plafond, validation requise
+                                    </small>
+                                </div>
+                                <div class="col-md-3 mb-3">
+                                    <label class="form-label">Statut</label>
+                                    <input type="text" class="form-control" th:value="${devis.statut ?: 'BROUILLON'}" readonly />
+                                    <input type="hidden" name="statut" th:value="${devis.statut ?: 'BROUILLON'}" />
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="commentaire">Observations / Commentaire</label>
+                                <textarea class="form-control" id="commentaire" name="commentaire" rows="2" th:text="${devis?.commentaire}"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lignes du devis -->
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 font-weight-bold text-primary">Articles</h6>
+                            <button type="button" class="btn btn-success btn-sm" onclick="ajouterLigne()">
+                                <i class="fas fa-plus me-1"></i>Ajouter un article
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered" id="lignesTable">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 35%">Article *</th>
+                                            <th style="width: 12%" class="text-center">Quantité *</th>
+                                            <th style="width: 18%" class="text-end">Prix Unitaire</th>
+                                            <th style="width: 10%" class="text-center">Remise %</th>
+                                            <th style="width: 18%" class="text-end">Montant HT</th>
+                                            <th style="width: 7%"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="lignesBody">
+                                        <!-- Les lignes seront ajoutées ici dynamiquement -->
+                                    </tbody>
+                                    <tfoot class="table-light">
+                                        <tr>
+                                            <th colspan="4" class="text-end">Sous-total HT:</th>
+                                            <th class="text-end" id="soustotalHt">0.00 Ar</th>
+                                            <th></th>
+                                        </tr>
+                                        <tr id="remiseRow" style="display: none;">
+                                            <th colspan="4" class="text-end">Remise globale:</th>
+                                            <th class="text-end text-danger" id="montantRemise">0.00 Ar</th>
+                                            <th></th>
+                                        </tr>
+                                        <tr>
+                                            <th colspan="4" class="text-end">Total HT:</th>
+                                            <th class="text-end" id="totalHt">0.00 Ar</th>
+                                            <th></th>
+                                        </tr>
+                                        <tr>
+                                            <th colspan="4" class="text-end">TVA (20%):</th>
+                                            <th class="text-end" id="totalTva">0.00 Ar</th>
+                                            <th></th>
+                                        </tr>
+                                        <tr class="table-primary">
+                                            <th colspan="4" class="text-end">Total TTC:</th>
+                                            <th class="text-end fs-5" id="totalTtc">0.00 Ar</th>
+                                            <th></th>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Résumé et actions -->
+                <div class="col-lg-4">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Résumé</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Nombre d'articles:</span>
+                                <strong id="nbArticles">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Sous-total HT:</span>
+                                <strong id="resumeSoustotalHt">0.00 Ar</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2" id="resumeRemiseRow" style="display: none;">
+                                <span>Remise:</span>
+                                <strong class="text-danger" id="resumeRemise">-0.00 Ar</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Total HT:</span>
+                                <strong id="resumeTotalHt">0.00 Ar</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>TVA (20%):</span>
+                                <strong id="resumeTva">0.00 Ar</strong>
+                            </div>
+                            <hr/>
+                            <div class="d-flex justify-content-between">
+                                <span class="fs-5">Total TTC:</span>
+                                <strong class="fs-5 text-primary" id="resumeTotalTtc">0.00 Ar</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Champs cachés pour les totaux -->
+                    <input type="hidden" name="montantHt" id="inputMontantHt" value="0" />
+                    <input type="hidden" name="montantTva" id="inputMontantTva" value="0" />
+                    <input type="hidden" name="montantTtc" id="inputMontantTtc" value="0" />
+
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Actions</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-1"></i>Enregistrer le devis
+                                </button>
+                                <a th:href="@{/ventes/devis}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-1"></i>Annuler
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block layout:fragment="extraJs">
+<script th:inline="javascript">
+    // Liste des articles disponibles - conversion explicite en JSON
+    const articles = /*[[${articles}]]*/ [];
+    const lignesExistantes = /*[[${lignes}]]*/ [];
+    let ligneIndex = 0;
+
+    // Debug: Vérifier que les articles sont bien chargés
+    console.log('Articles chargés:', articles);
+    console.log('Nombre d\'articles:', articles ? articles.length : 0);
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM chargé, initialisation du formulaire devis');
+        
+        // Vérifier que les articles existent
+        if (!articles || articles.length === 0) {
+            console.warn('Aucun article disponible !');
+        }
+        
+        // Charger les lignes existantes
+        if (lignesExistantes && lignesExistantes.length > 0) {
+            lignesExistantes.forEach(function(ligne) {
+                ajouterLigneAvecDonnees(ligne);
+            });
+        } else {
+            // Ajouter une ligne vide par défaut
+            ajouterLigne();
+        }
+        calculerTotaux();
+    });
+
+    function ajouterLigne() {
+        console.log('Ajout d\'une nouvelle ligne');
+        ajouterLigneAvecDonnees(null);
+    }
+
+    function ajouterLigneAvecDonnees(ligne) {
+        const tbody = document.getElementById('lignesBody');
+        if (!tbody) {
+            console.error('Element lignesBody non trouvé !');
+            return;
+        }
+        
+        const tr = document.createElement('tr');
+        tr.id = 'ligne_' + ligneIndex;
+
+        const articleId = ligne?.article?.idArticle || '';
+        const quantite = ligne?.quantite || 1;
+        const prixUnitaire = ligne?.prixUnitaire || 0;
+        const remiseLigne = ligne?.remiseLigne || 0;
+
+        // Construire les options d'articles
+        let optionsHtml = '<option value="">Sélectionner un article</option>';
+        if (articles && articles.length > 0) {
+            articles.forEach(function(a) {
+                const prix = Number(a.prixVenteHT) || Number(a.prixVente) || 0;
+                const stock = Number(a.stockDisponible) || 0;
+                const cout = Number(a.coutValorise) || 0;
+                const unite = a.unite || '';
+                const selected = (a.idArticle == articleId) ? 'selected' : '';
+                optionsHtml += `<option value="${a.idArticle}" 
+                    data-prix="${prix}" 
+                    data-stock="${stock}"
+                    data-cout="${cout}"
+                    ${selected}>
+                    ${a.codeArticle} - ${a.designation} (Stock: ${stock.toFixed(0)} ${unite})
+                </option>`;
+            });
+        }
+
+        tr.innerHTML = `
+            <td>
+                <select class="form-select article-select" name="articleIds" 
+                        onchange="onArticleChange(this, ${ligneIndex})" required>
+                    ${optionsHtml}
+                </select>
+                <small class="text-muted stock-info"></small>
+            </td>
+            <td>
+                <input type="number" class="form-control text-center quantite-input" 
+                       name="quantites" value="${quantite}" 
+                       min="1" step="1" onchange="calculerLigne(${ligneIndex})" required />
+            </td>
+            <td>
+                <input type="number" class="form-control text-end prix-input" 
+                       name="prixUnitaires" value="${prixUnitaire}" 
+                       min="0" step="0.01" onchange="calculerLigne(${ligneIndex})" />
+            </td>
+            <td>
+                <input type="number" class="form-control text-center remise-input" 
+                       name="remisesLigne" value="${remiseLigne}" 
+                       min="0" max="100" step="0.01" onchange="calculerLigne(${ligneIndex})" />
+            </td>
+            <td class="text-end montant-ht">0.00 Ar</td>
+            <td class="text-center">
+                <button type="button" class="btn btn-danger btn-sm" onclick="supprimerLigne(${ligneIndex})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        `;
+
+        tbody.appendChild(tr);
+        console.log('Ligne ajoutée, index:', ligneIndex);
+        ligneIndex++;
+
+        // Si article prédéfini, déclencher le changement
+        if (articleId) {
+            calculerLigne(ligneIndex - 1);
+        }
+    }
+
+    function onArticleChange(select, index) {
+        const option = select.options[select.selectedIndex];
+        const prix = parseFloat(option.dataset.prix) || 0;
+        const stock = parseFloat(option.dataset.stock) || 0;
+        const row = document.getElementById('ligne_' + index);
+        row.querySelector('.prix-input').value = prix.toFixed(2);
+        
+        // Afficher info stock
+        const stockInfo = row.querySelector('.stock-info');
+        if (stockInfo && stock > 0) {
+            stockInfo.textContent = `Prix valorisé: ${prix.toFixed(2)} Ar | Stock: ${stock.toFixed(0)}`;
+            stockInfo.classList.remove('text-danger');
+            stockInfo.classList.add('text-success');
+        } else if (stockInfo) {
+            stockInfo.textContent = 'Stock épuisé';
+            stockInfo.classList.remove('text-success');
+            stockInfo.classList.add('text-danger');
+        }
+        
+        calculerLigne(index);
+    }
+
+    function calculerLigne(index) {
+        const row = document.getElementById('ligne_' + index);
+        if (!row) return;
+
+        const quantite = parseFloat(row.querySelector('.quantite-input').value) || 0;
+        const prix = parseFloat(row.querySelector('.prix-input').value) || 0;
+        const remise = parseFloat(row.querySelector('.remise-input').value) || 0;
+
+        const montantHt = quantite * prix * (1 - remise / 100);
+        row.querySelector('.montant-ht').textContent = formatMontant(montantHt);
+
+        calculerTotaux();
+    }
+
+    function supprimerLigne(index) {
+        const row = document.getElementById('ligne_' + index);
+        if (row) {
+            row.remove();
+            reindexerLignes();
+            calculerTotaux();
+        }
+    }
+
+    function reindexerLignes() {
+        const tbody = document.getElementById('lignesBody');
+        const rows = tbody.querySelectorAll('tr');
+        ligneIndex = 0;
+
+        rows.forEach(function(row, idx) {
+            row.id = 'ligne_' + idx;
+            
+            // Mettre à jour les handlers seulement (les noms restent les mêmes)
+            row.querySelector('.article-select').setAttribute('onchange', `onArticleChange(this, ${idx})`);
+            row.querySelector('.quantite-input').setAttribute('onchange', `calculerLigne(${idx})`);
+            row.querySelector('.prix-input').setAttribute('onchange', `calculerLigne(${idx})`);
+            row.querySelector('.remise-input').setAttribute('onchange', `calculerLigne(${idx})`);
+            row.querySelector('.btn-danger').setAttribute('onclick', `supprimerLigne(${idx})`);
+
+            ligneIndex = idx + 1;
+        });
+    }
+
+    function calculerTotaux() {
+        const tbody = document.getElementById('lignesBody');
+        const rows = tbody.querySelectorAll('tr');
+        let soustotal = 0;
+
+        rows.forEach(function(row) {
+            const quantite = parseFloat(row.querySelector('.quantite-input').value) || 0;
+            const prix = parseFloat(row.querySelector('.prix-input').value) || 0;
+            const remise = parseFloat(row.querySelector('.remise-input').value) || 0;
+            soustotal += quantite * prix * (1 - remise / 100);
+        });
+
+        const tauxRemise = parseFloat(document.getElementById('tauxRemise').value) || 0;
+        const montantRemise = soustotal * tauxRemise / 100;
+        const totalHt = soustotal - montantRemise;
+        const tva = totalHt * 0.20;
+        const totalTtc = totalHt + tva;
+
+        // Affichage dans le tableau
+        document.getElementById('soustotalHt').textContent = formatMontant(soustotal);
+        document.getElementById('totalHt').textContent = formatMontant(totalHt);
+        document.getElementById('totalTva').textContent = formatMontant(tva);
+        document.getElementById('totalTtc').textContent = formatMontant(totalTtc);
+
+        // Affichage remise
+        const remiseRow = document.getElementById('remiseRow');
+        if (tauxRemise > 0) {
+            remiseRow.style.display = '';
+            document.getElementById('montantRemise').textContent = '-' + formatMontant(montantRemise);
+        } else {
+            remiseRow.style.display = 'none';
+        }
+
+        // Résumé
+        document.getElementById('nbArticles').textContent = rows.length;
+        document.getElementById('resumeSoustotalHt').textContent = formatMontant(soustotal);
+        document.getElementById('resumeTotalHt').textContent = formatMontant(totalHt);
+        document.getElementById('resumeTva').textContent = formatMontant(tva);
+        document.getElementById('resumeTotalTtc').textContent = formatMontant(totalTtc);
+
+        const resumeRemiseRow = document.getElementById('resumeRemiseRow');
+        if (tauxRemise > 0) {
+            resumeRemiseRow.style.display = '';
+            document.getElementById('resumeRemise').textContent = '-' + formatMontant(montantRemise);
+        } else {
+            resumeRemiseRow.style.display = 'none';
+        }
+
+        // Champs cachés pour le formulaire
+        document.getElementById('inputMontantHt').value = totalHt.toFixed(2);
+        document.getElementById('inputMontantTva').value = tva.toFixed(2);
+        document.getElementById('inputMontantTtc').value = totalTtc.toFixed(2);
+        
+        // Vérifier les plafonds de remise
+        verifierPlafondRemise();
+    }
+
+    function formatMontant(montant) {
+        return montant.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Ar';
+    }
+
+    /**
+     * Vérifie si les remises dépassent les plafonds selon le CDC
+     * Commercial : 10% ligne, 5% globale
+     * Responsable : 20% ligne, 15% globale
+     */
+    function verifierPlafondRemise() {
+        // Plafonds par défaut (Commercial)
+        // TODO: Récupérer le rôle utilisateur via une variable Thymeleaf
+        const plafondRemiseLigne = 10;
+        const plafondRemiseGlobale = 5;
+        
+        const tbody = document.getElementById('lignesBody');
+        const rows = tbody.querySelectorAll('tr');
+        let remiseLigneMax = 0;
+        
+        rows.forEach(function(row) {
+            const remise = parseFloat(row.querySelector('.remise-input').value) || 0;
+            if (remise > remiseLigneMax) {
+                remiseLigneMax = remise;
+            }
+            
+            // Mettre en surbrillance les remises excessives
+            const remiseInput = row.querySelector('.remise-input');
+            if (remise > plafondRemiseLigne) {
+                remiseInput.classList.add('border-warning');
+                remiseInput.title = 'Remise > ' + plafondRemiseLigne + '% - Validation requise';
+            } else {
+                remiseInput.classList.remove('border-warning');
+                remiseInput.title = '';
+            }
+        });
+        
+        // Remise globale
+        const tauxRemiseGlobale = parseFloat(document.getElementById('tauxRemise').value) || 0;
+        const warningElement = document.getElementById('remiseWarning');
+        
+        if (tauxRemiseGlobale > plafondRemiseGlobale || remiseLigneMax > plafondRemiseLigne) {
+            if (warningElement) {
+                warningElement.style.display = 'block';
+            }
+        } else {
+            if (warningElement) {
+                warningElement.style.display = 'none';
+            }
+        }
+    }
+</script>
+</th:block>
+</body>
+</html>

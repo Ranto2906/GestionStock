@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Liste des Commandes Client</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-shopping-cart me-2"></i>Commandes Client
+            </h1>
+            <div>
+                <a th:href="@{/ventes/commandes/dashboard}" class="btn btn-info me-2">
+                    <i class="fas fa-chart-line me-1"></i>Dashboard
+                </a>
+                <a th:href="@{/ventes/commandes/nouvelle}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i>Nouvelle commande
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Filtres</h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/ventes/commandes}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label" for="statut">Statut</label>
+                        <select class="form-select" id="statut" name="statut">
+                            <option value="">Tous les statuts</option>
+                            <option value="BROUILLON" th:selected="${statut == 'BROUILLON'}">Brouillon</option>
+                            <option value="VALIDEE" th:selected="${statut == 'VALIDEE'}">Validée</option>
+                            <option value="EN_PREPARATION" th:selected="${statut == 'EN_PREPARATION'}">En préparation</option>
+                            <option value="LIVREE_PARTIELLEMENT" th:selected="${statut == 'LIVREE_PARTIELLEMENT'}">Livrée partiellement</option>
+                            <option value="LIVREE" th:selected="${statut == 'LIVREE'}">Livrée</option>
+                            <option value="FACTUREE" th:selected="${statut == 'FACTUREE'}">Facturée</option>
+                            <option value="ANNULEE" th:selected="${statut == 'ANNULEE'}">Annulée</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="client">Client</label>
+                        <select class="form-select" id="client" name="clientId">
+                            <option value="">Tous les clients</option>
+                            <option th:each="c : ${clients}" th:value="${c.idClient}" th:text="${c.raisonSociale}"
+                                    th:selected="${clientId == c.idClient}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="dateDebut">Date début</label>
+                        <input type="date" class="form-control" id="dateDebut" name="dateDebut" th:value="${dateDebut}" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="dateFin">Date fin</label>
+                        <input type="date" class="form-control" id="dateFin" name="dateFin" th:value="${dateFin}" />
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <a th:href="@{/ventes/commandes}" class="btn btn-secondary">
+                            <i class="fas fa-undo"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Statistiques rapides -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">En cours</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${commandesEnCours ?: 0}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-clock fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Livrées</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${commandesLivrees ?: 0}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-check fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">En retard</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${commandesEnRetard ?: 0}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">CA en cours</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${#numbers.formatDecimal(montantBacklog ?: 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-euro-sign fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des commandes -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    Liste des commandes 
+                    <span class="badge bg-secondary ms-2" th:text="${commandes?.totalElements ?: 0}"></span>
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>N° Commande</th>
+                                <th>Date</th>
+                                <th>Client</th>
+                                <th>Livraison prévue</th>
+                                <th class="text-end">Montant TTC</th>
+                                <th class="text-center">Statut</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="cmd : ${commandes}">
+                                <td>
+                                    <a th:href="@{/ventes/commandes/{id}(id=${cmd.idCommandeClient})}" class="fw-bold"
+                                       th:text="${cmd.numeroCommande}"></a>
+                                </td>
+                                <td th:text="${cmd.dateCommande != null ? #temporals.format(cmd.dateCommande, 'dd/MM/yyyy') : '-'}"></td>
+                                <td th:text="${cmd.client?.raisonSociale}"></td>
+                                <td>
+                                    <span th:text="${cmd.dateLivraisonSouhaitee != null ? #temporals.format(cmd.dateLivraisonSouhaitee, 'dd/MM/yyyy') : '-'}"></span>
+                                    <i th:if="${cmd.dateLivraisonSouhaitee != null && cmd.dateLivraisonSouhaitee.isBefore(#temporals.createNow().toLocalDate()) && cmd.statut != 'LIVREE' && cmd.statut != 'FACTUREE' && cmd.statut != 'ANNULEE'}" 
+                                       class="fas fa-exclamation-circle text-danger ms-1" title="En retard"></i>
+                                </td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(cmd.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                                <td class="text-center">
+                                    <span class="badge"
+                                          th:classappend="${cmd.statut == 'BROUILLON' ? 'bg-secondary' : 
+                                                          (cmd.statut == 'VALIDEE' ? 'bg-primary' : 
+                                                          (cmd.statut == 'EN_PREPARATION' ? 'bg-info' : 
+                                                          (cmd.statut == 'LIVREE_PARTIELLEMENT' ? 'bg-warning' : 
+                                                          (cmd.statut == 'LIVREE' ? 'bg-success' : 
+                                                          (cmd.statut == 'FACTUREE' ? 'bg-dark' : 'bg-danger')))))}">
+                                        <span th:text="${cmd.statut}"></span>
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/ventes/commandes/{id}(id=${cmd.idCommandeClient})}" 
+                                           class="btn btn-outline-primary" title="Voir">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a th:if="${cmd.statut == 'BROUILLON'}" 
+                                           th:href="@{/ventes/commandes/{id}/modifier(id=${cmd.idCommandeClient})}" 
+                                           class="btn btn-outline-secondary" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form th:if="${cmd.statut == 'VALIDEE' || cmd.statut == 'EN_PREPARATION' || cmd.statut == 'LIVREE_PARTIELLEMENT'}" 
+                                              th:action="@{/ventes/commandes/{id}/creer-livraison(id=${cmd.idCommandeClient})}" 
+                                              method="post" style="display: inline;">
+                                            <button type="submit" class="btn btn-outline-success" title="Créer livraison">
+                                                <i class="fas fa-truck"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${commandes == null || commandes.isEmpty()}">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="fas fa-inbox fa-2x mb-2"></i>
+                                    <p>Aucune commande trouvée</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${commandes != null && commandes.totalPages > 1}" aria-label="Navigation">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${commandes.first ? 'disabled' : ''}">
+                            <a class="page-link" th:href="@{/ventes/commandes(page=${commandes.number - 1}, statut=${statut}, clientId=${clientId})}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        <li th:each="i : ${#numbers.sequence(0, commandes.totalPages - 1)}" 
+                            class="page-item" th:classappend="${i == commandes.number ? 'active' : ''}">
+                            <a class="page-link" th:href="@{/ventes/commandes(page=${i}, statut=${statut}, clientId=${clientId})}" th:text="${i + 1}"></a>
+                        </li>
+                        <li class="page-item" th:classappend="${commandes.last ? 'disabled' : ''}">
+                            <a class="page-link" th:href="@{/ventes/commandes(page=${commandes.number + 1}, statut=${statut}, clientId=${clientId})}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

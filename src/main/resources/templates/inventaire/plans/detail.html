@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail du Plan d'Inventaire</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/inventaire/plans}" class="btn btn-secondary btn-round me-2">
+            <i class="fas fa-arrow-left me-2"></i>Retour
+        </a>
+        <a th:if="${plan.statut == 'PLANIFIE'}" 
+           th:href="@{/inventaire/plans/{id}/edit(id=${plan.id})}" 
+           class="btn btn-warning btn-round me-2">
+            <i class="fas fa-edit me-2"></i>Modifier
+        </a>
+        <a th:if="${plan.statut == 'PLANIFIE'}" 
+           th:href="@{/inventaire/plans/{id}/start(id=${plan.id})}" 
+           class="btn btn-success btn-round me-2"
+           onclick="return confirm('Voulez-vous démarrer cet inventaire ?')">
+            <i class="fas fa-play me-2"></i>Démarrer
+        </a>
+        <a th:if="${plan.statut == 'EN_COURS'}" 
+           th:href="@{/inventaire/plans/{id}/terminer(id=${plan.id})}" 
+           class="btn btn-info btn-round me-2"
+           onclick="return confirm('Voulez-vous terminer cet inventaire ?')">
+            <i class="fas fa-stop me-2"></i>Terminer
+        </a>
+        <a th:if="${plan.statut == 'TERMINE'}" 
+           th:href="@{/inventaire/plans/{id}/valider(id=${plan.id})}" 
+           class="btn btn-success btn-round me-2"
+           onclick="return confirm('Voulez-vous valider cet inventaire ?')">
+            <i class="fas fa-check me-2"></i>Valider
+        </a>
+        <a th:if="${plan.statut != 'VALIDE'}" 
+           th:href="@{/inventaire/plans/{id}/annuler(id=${plan.id})}" 
+           class="btn btn-danger btn-round"
+           onclick="return confirm('Voulez-vous annuler ce plan ?')">
+            <i class="fas fa-times me-2"></i>Annuler
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <div class="row">
+            <!-- Informations du plan -->
+            <div class="col-lg-4">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-info-circle me-2"></i>Informations du Plan
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th class="text-muted" style="width: 40%;">ID:</th>
+                                <td th:text="${plan.id}">1</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Type:</th>
+                                <td>
+                                    <span class="badge badge-secondary" th:text="${plan.typeInventaire ?: 'COMPLET'}">COMPLET</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Dépôt:</th>
+                                <td th:text="${plan.depot?.nom ?: '-'}">Dépôt Principal</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Date Prévue:</th>
+                                <td th:text="${plan.datePrevue != null ? #temporals.format(plan.datePrevue, 'dd/MM/yyyy') : '-'}">01/01/2024</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Date Réalisation:</th>
+                                <td th:text="${plan.dateRealisation != null ? #temporals.format(plan.dateRealisation, 'dd/MM/yyyy') : '-'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Statut:</th>
+                                <td>
+                                    <span th:class="'badge ' + 
+                                          (${plan.statut == 'PLANIFIE'} ? 'badge-secondary' : 
+                                          (${plan.statut == 'EN_COURS'} ? 'badge-info' : 
+                                          (${plan.statut == 'TERMINE'} ? 'badge-warning' : 
+                                          (${plan.statut == 'VALIDE'} ? 'badge-success' : 'badge-danger'))))"
+                                          th:text="${plan.statut}">PLANIFIE</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Statistiques -->
+                <div class="card card-round mt-3">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-chart-pie me-2"></i>Statistiques
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Articles à inventorier:</span>
+                            <strong th:text="${items != null ? #lists.size(items) : 0}">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Articles comptés:</span>
+                            <strong th:text="${articlesComptes != null ? articlesComptes : 0}">0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Écarts détectés:</span>
+                            <strong class="text-warning" th:text="${ecartsDetectes != null ? ecartsDetectes : 0}">0</strong>
+                        </div>
+                        <div class="progress mt-3" style="height: 20px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 th:style="'width: ' + ${(items != null and #lists.size(items) > 0 and articlesComptes != null) ? (articlesComptes * 100 / #lists.size(items)) : 0} + '%'"
+                                 th:text="${(items != null and #lists.size(items) > 0 and articlesComptes != null) ? (articlesComptes * 100 / #lists.size(items)) : 0} + '%'">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Articles à inventorier -->
+            <div class="col-lg-8">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title">
+                                <i class="fas fa-boxes me-2"></i>Articles à Inventorier
+                            </div>
+                            <div class="card-tools" th:if="${plan.statut == 'EN_COURS'}">
+                                <a th:href="@{/inventaire/comptages/new(plan=${plan.id})}" class="btn btn-primary btn-sm btn-round">
+                                    <i class="fas fa-clipboard-check me-2"></i>Saisir Comptage
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-items-center mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Désignation</th>
+                                        <th class="text-end">Stock Théorique</th>
+                                        <th class="text-end">Stock Physique</th>
+                                        <th class="text-end">Écart</th>
+                                        <th class="text-center">Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="item : ${items}">
+                                        <td th:text="${item.article?.codeArticle ?: '-'}">ART001</td>
+                                        <td th:text="${item.article?.designation ?: '-'}">Article</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(item.stockTheorique ?: 0, 1, 2)}">0.00</td>
+                                        <td class="text-end" th:text="${item.stockPhysique != null ? #numbers.formatDecimal(item.stockPhysique, 1, 2) : '-'}">-</td>
+                                        <td class="text-end">
+                                            <span th:if="${item.ecart != null}"
+                                                  th:class="${item.ecart.compareTo(T(java.math.BigDecimal).ZERO) < 0} ? 'text-danger' : 'text-success'"
+                                                  th:text="${#numbers.formatDecimal(item.ecart, 1, 2)}">0.00</span>
+                                            <span th:unless="${item.ecart != null}">-</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span th:if="${item.stockPhysique == null}" class="badge badge-secondary">En attente</span>
+                                            <span th:if="${item.stockPhysique != null and item.ecart != null and item.ecart.compareTo(T(java.math.BigDecimal).ZERO) == 0}" 
+                                                  class="badge badge-success">OK</span>
+                                            <span th:if="${item.stockPhysique != null and item.ecart != null and item.ecart.compareTo(T(java.math.BigDecimal).ZERO) != 0}" 
+                                                  class="badge badge-warning">Écart</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${items == null or items.empty}">
+                                        <td colspan="6" class="text-center text-muted py-4">
+                                            <i class="fas fa-box-open fa-3x mb-3 d-block"></i>
+                                            Aucun article dans ce dépôt
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

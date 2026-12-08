@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Engagements Budgétaires - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Engagements Budgétaires</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Finance</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Engagements</a></li>
+                </ul>
+            </div>
+
+            <!-- KPIs -->
+            <div class="row">
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-warning bubble-shadow-small">
+                                        <i class="fa fa-clock"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">En attente</p>
+                                        <h4 class="card-title" th:text="${stats.enAttente}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-success bubble-shadow-small">
+                                        <i class="fa fa-check-circle"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Validés</p>
+                                        <h4 class="card-title" th:text="${stats.valides}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-primary bubble-shadow-small">
+                                        <i class="fa fa-money-bill"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Montant engagé</p>
+                                        <h4 class="card-title" th:text="${#numbers.formatDecimal(stats.montantEngage, 0, 'COMMA', 0, 'POINT')}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-info bubble-shadow-small">
+                                        <i class="fa fa-wallet"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Budget disponible</p>
+                                        <h4 class="card-title" th:text="${#numbers.formatDecimal(stats.budgetDisponible, 0, 'COMMA', 0, 'POINT')}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des engagements en attente -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Engagements en attente de validation Finance</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table id="tableEngagements" class="display table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>N° Engagement</th>
+                                            <th>N° DA</th>
+                                            <th>Département</th>
+                                            <th>Demandeur</th>
+                                            <th>Montant</th>
+                                            <th>Budget</th>
+                                            <th>Disponible</th>
+                                            <th>Date</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="engagement : ${engagements}">
+                                            <td th:text="${engagement.numeroEngagement}"></td>
+                                            <td>
+                                                <a th:href="@{/demandes-achat/{id}(id=${engagement.demandeAchat.id})}"
+                                                   th:text="${engagement.demandeAchat.numeroDA}"></a>
+                                            </td>
+                                            <td th:text="${engagement.demandeAchat.departement.nom}"></td>
+                                            <td th:text="${engagement.demandeur.nom}"></td>
+                                            <td th:text="${#numbers.formatDecimal(engagement.montantEngage, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                            <td th:text="${engagement.budget.libelle}"></td>
+                                            <td th:class="${engagement.budget.montantDisponible.compareTo(engagement.montantEngage) >= 0 ? 'text-success' : 'text-danger'}"
+                                                th:text="${#numbers.formatDecimal(engagement.budget.montantDisponible, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                            <td th:text="${#temporals.format(engagement.dateEngagement, 'dd/MM/yyyy')}"></td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-sm btn-success"
+                                                            th:onclick="'validerEngagement(' + ${engagement.idEngagement} + ')'"
+                                                            th:disabled="${engagement.budget.montantDisponible.compareTo(engagement.montantEngage) < 0}">
+                                                        <i class="fa fa-check"></i> Valider
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-danger"
+                                                            th:onclick="'rejeterEngagement(' + ${engagement.idEngagement} + ')'">
+                                                        <i class="fa fa-times"></i> Rejeter
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historique -->
+            <div class="row mt-3">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="d-flex align-items-center">
+                                <h4 class="card-title">Historique des engagements</h4>
+                                <div class="ms-auto">
+                                    <select id="filtreStatut" class="form-select form-select-sm" onchange="filtrerHistorique()">
+                                        <option value="">Tous les statuts</option>
+                                        <option value="VALIDE">Validés</option>
+                                        <option value="REJETE">Rejetés</option>
+                                        <option value="CLOTURE">Clôturés</option>
+                                        <option value="ANNULE">Annulés</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table id="tableHistorique" class="display table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>N° Engagement</th>
+                                            <th>N° DA</th>
+                                            <th>Montant engagé</th>
+                                            <th>Montant consommé</th>
+                                            <th>Reste</th>
+                                            <th>Statut</th>
+                                            <th>Valideur</th>
+                                            <th>Date validation</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="eng : ${historiqueEngagements}">
+                                            <td th:text="${eng.numeroEngagement}"></td>
+                                            <td th:text="${eng.demandeAchat.numeroDA}"></td>
+                                            <td th:text="${#numbers.formatDecimal(eng.montantEngage, 0, 'COMMA', 0, 'POINT')}"></td>
+                                            <td th:text="${#numbers.formatDecimal(eng.montantConsomme, 0, 'COMMA', 0, 'POINT')}"></td>
+                                            <td th:text="${#numbers.formatDecimal(eng.montantEngage - eng.montantConsomme, 0, 'COMMA', 0, 'POINT')}"></td>
+                                            <td>
+                                                <span th:class="${'badge ' + 
+                                                    (eng.statut == 'VALIDE' ? 'bg-success' : 
+                                                    (eng.statut == 'REJETE' ? 'bg-danger' : 
+                                                    (eng.statut == 'CLOTURE' ? 'bg-info' : 'bg-secondary')))}"
+                                                      th:text="${eng.statut}"></span>
+                                            </td>
+                                            <td th:text="${eng.validateurFinance?.nom ?: '-'}"></td>
+                                            <td th:text="${eng.dateValidation != null ? #temporals.format(eng.dateValidation, 'dd/MM/yyyy') : '-'}"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Validation -->
+<div class="modal fade" id="modalValidation" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Valider l'engagement</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="engagementIdValidation">
+                <p>Confirmez-vous la validation de cet engagement budgétaire ?</p>
+                <p class="text-muted">Le montant sera réservé sur le budget correspondant.</p>
+                <div class="form-group">
+                    <label class="form-label">Commentaire (optionnel)</label>
+                    <textarea id="commentaireValidation" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-success" onclick="confirmerValidation()">
+                    <i class="fa fa-check"></i> Valider
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Rejet -->
+<div class="modal fade" id="modalRejet" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Rejeter l'engagement</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="engagementIdRejet">
+                <div class="form-group">
+                    <label class="form-label">Motif du rejet <span class="text-danger">*</span></label>
+                    <textarea id="motifRejet" class="form-control" rows="3" required
+                              placeholder="Indiquez le motif du rejet..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-danger" onclick="confirmerRejet()">
+                    <i class="fa fa-times"></i> Rejeter
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script th:inline="none">
+    $(document).ready(function() {
+        $('#tableEngagements, #tableHistorique').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+            },
+            order: [[7, 'desc']],
+            pageLength: 10
+        });
+    });
+
+    function validerEngagement(id) {
+        $('#engagementIdValidation').val(id);
+        $('#commentaireValidation').val('');
+        new bootstrap.Modal(document.getElementById('modalValidation')).show();
+    }
+
+    function confirmerValidation() {
+        const id = $('#engagementIdValidation').val();
+        const commentaire = $('#commentaireValidation').val();
+        
+        fetch('/api/engagements-budgetaires/' + id + '/valider', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ commentaire: commentaire })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        });
+    }
+
+    function rejeterEngagement(id) {
+        $('#engagementIdRejet').val(id);
+        $('#motifRejet').val('');
+        new bootstrap.Modal(document.getElementById('modalRejet')).show();
+    }
+
+    function confirmerRejet() {
+        const id = $('#engagementIdRejet').val();
+        const motif = $('#motifRejet').val();
+        
+        if (!motif.trim()) {
+            alert('Le motif de rejet est obligatoire');
+            return;
+        }
+        
+        fetch('/api/engagements-budgetaires/' + id + '/rejeter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ motifRejet: motif })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        });
+    }
+</script>
+</th:block>
+</body>
+</html>

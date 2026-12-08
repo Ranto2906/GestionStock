@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Encaisser un paiement</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-euro-sign me-2"></i>Encaisser un paiement
+            </h1>
+            <a th:href="@{/ventes/factures/{id}(id=${facture.idFactureClient})}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour
+            </a>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Formulaire de paiement -->
+            <div class="col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Nouveau paiement</h6>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/ventes/factures/{id}/paiement(id=${facture.idFactureClient})}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label" for="montant">Montant à encaisser *</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="montant" name="montant" 
+                                           th:value="${resteAPayer}" min="0.01" step="0.01" 
+                                           th:max="${resteAPayer}" required />
+                                    <span class="input-group-text">Ar</span>
+                                </div>
+                                <small class="text-muted">
+                                    Reste à payer: <strong th:text="${#numbers.formatDecimal(resteAPayer, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></strong>
+                                </small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label" for="modePaiement">Mode de paiement *</label>
+                                <select class="form-select" id="modePaiement" name="modePaiement" required>
+                                    <option value="">Sélectionner...</option>
+                                    <option value="ESPECES">Espèces</option>
+                                    <option value="CHEQUE">Chèque</option>
+                                    <option value="VIREMENT">Virement bancaire</option>
+                                    <option value="CARTE">Carte bancaire</option>
+                                    <option value="MOBILE">Mobile Money</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label" for="reference">Référence paiement</label>
+                                <input type="text" class="form-control" id="reference" name="reference" 
+                                       placeholder="N° chèque, réf. virement..." />
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="fas fa-check me-1"></i>Enregistrer le paiement
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Résumé de la facture -->
+            <div class="col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Facture <span th:text="${facture.numeroFacture}"></span></h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <strong>Client:</strong> <span th:text="${facture.client?.raisonSociale}"></span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Date facture:</strong> 
+                            <span th:text="${facture.dateFacture != null ? #temporals.format(facture.dateFacture, 'dd/MM/yyyy') : '-'}"></span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Échéance:</strong> 
+                            <span th:text="${facture.dateEcheance != null ? #temporals.format(facture.dateEcheance, 'dd/MM/yyyy') : '-'}"></span>
+                            <i th:if="${facture.dateEcheance != null && facture.dateEcheance.isBefore(#temporals.createNow().toLocalDate())}" 
+                               class="fas fa-exclamation-circle text-danger ms-1" title="Échue"></i>
+                        </div>
+                        <hr/>
+                        <table class="table table-sm">
+                            <tr>
+                                <td>Montant TTC:</td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(facture.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                            </tr>
+                            <tr class="text-success">
+                                <td>Déjà payé:</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(facture.montantPaye ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                            </tr>
+                            <tr class="table-warning fs-5">
+                                <td><strong>Reste à payer:</strong></td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(resteAPayer, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                            </tr>
+                        </table>
+
+                        <!-- Barre de progression -->
+                        <div class="progress mt-3" style="height: 25px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 th:style="'width: ' + ${facture.montantTtc != null && facture.montantTtc.compareTo(T(java.math.BigDecimal).ZERO) > 0 ? (facture.montantPaye ?: T(java.math.BigDecimal).ZERO).multiply(T(java.math.BigDecimal).valueOf(100)).divide(facture.montantTtc, 0, T(java.math.RoundingMode).HALF_UP) : 0} + '%'">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historique des paiements -->
+                <div class="card shadow mb-4" th:if="${paiements != null && !paiements.isEmpty()}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Paiements précédents</h6>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Mode</th>
+                                    <th class="text-end">Montant</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="pmt : ${paiements}">
+                                    <td th:text="${pmt.datePaiement != null ? #temporals.format(pmt.datePaiement, 'dd/MM/yyyy') : '-'}"></td>
+                                    <td th:text="${pmt.modePaiement}"></td>
+                                    <td class="text-end text-success" th:text="${#numbers.formatDecimal(pmt.montant, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Détail Stock Article</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks/articles}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour
+        </a>
+        <a th:if="${article != null}" th:href="@{/stocks/entree(articleId=${article.idArticle})}" class="btn btn-success btn-round">
+            <i class="fas fa-plus me-2"></i>Entrée
+        </a>
+        <a th:if="${article != null}" th:href="@{/stocks/sortie(articleId=${article.idArticle})}" class="btn btn-danger btn-round">
+            <i class="fas fa-minus me-2"></i>Sortie
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Message si article non trouvé -->
+        <div th:if="${article == null}" class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle me-2"></i>Article non trouvé
+            <a th:href="@{/stocks/articles}" class="btn btn-sm btn-secondary ms-3">Retour à la liste</a>
+        </div>
+        
+        <div th:if="${article != null}" class="row">
+            <!-- Informations article -->
+            <div class="col-md-4">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-box me-2"></i>Fiche Article
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <span class="badge bg-primary p-2 fs-6" th:text="${article.codeArticle}">ART-001</span>
+                        </div>
+                        <h5 class="text-center" th:text="${article.designation}">Désignation de l'article</h5>
+                        <hr>
+                        <table class="table table-sm table-borderless">
+                            <tr>
+                                <td class="text-muted">Famille:</td>
+                                <td th:text="${article.familleArticle?.nom ?: '-'}">Famille</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Unité stock:</td>
+                                <td th:text="${article.uniteStock}">UNITE</td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Méthode valorisation:</td>
+                                <td>
+                                    <span class="badge bg-info" th:text="${article.familleArticle?.methodeValorisation ?: 'CMUP'}">CMUP</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Traçabilité lot:</td>
+                                <td>
+                                    <i th:if="${article.familleArticle?.tracabiliteLot}" class="fas fa-check text-success"></i>
+                                    <i th:unless="${article.familleArticle?.tracabiliteLot}" class="fas fa-times text-danger"></i>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Gestion DLC/DLUO:</td>
+                                <td>
+                                    <i th:if="${article.familleArticle?.gestionDlcDluo}" class="fas fa-check text-success"></i>
+                                    <i th:unless="${article.familleArticle?.gestionDlcDluo}" class="fas fa-times text-danger"></i>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Seuil réappro:</td>
+                                <td th:text="${#numbers.formatDecimal(article.seuilReapprovisionnement ?: 0, 0, 'COMMA', 2, 'POINT') + ' ' + article.uniteStock}">10.00</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- KPIs Stock -->
+                <div class="card card-round mt-3">
+                    <div class="card-header bg-primary text-white">
+                        <div class="card-title">
+                            <i class="fas fa-chart-bar me-2"></i>Indicateurs Stock
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="text-muted small">Stock Total</label>
+                            <h3 class="mb-0" th:classappend="${etatStock.quantiteTotale <= 0} ? 'text-danger' : 'text-success'">
+                                <span th:text="${#numbers.formatDecimal(etatStock.quantiteTotale, 0, 'COMMA', 2, 'POINT')}">0.00</span>
+                                <small th:text="${article.uniteStock}">U</small>
+                            </h3>
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <label class="text-muted small">CMUP</label>
+                            <h4 class="mb-0 text-info" th:text="${#numbers.formatDecimal(etatStock.cmup, 0, 'COMMA', 2, 'POINT') + ' MGA'}">0.00 MGA</h4>
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <label class="text-muted small">Valeur Stock</label>
+                            <h4 class="mb-0" th:text="${#numbers.formatDecimal(etatStock.valeurStock, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</h4>
+                        </div>
+                        <hr>
+                        <div>
+                            <label class="text-muted small">Valorisation</label>
+                            <table class="table table-sm mb-0">
+                                <tr>
+                                    <td>FIFO:</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(etatStock.valeurFifo ?: 0, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</td>
+                                </tr>
+                                <tr>
+                                    <td>LIFO:</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(etatStock.valeurLifo ?: 0, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</td>
+                                </tr>
+                                <tr>
+                                    <td>CMUP:</td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(etatStock.valeurCmup ?: 0, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Détail par dépôt et lots -->
+            <div class="col-md-8">
+                <!-- Stock par dépôt -->
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-warehouse me-2"></i>Stock par Dépôt
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Dépôt</th>
+                                        <th class="text-end">Quantité</th>
+                                        <th class="text-end">Réservée</th>
+                                        <th class="text-end">Disponible</th>
+                                        <th class="text-end">CMUP</th>
+                                        <th class="text-end">Valeur</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="depot : ${etatStock.detailDepots}">
+                                        <td>
+                                            <i class="fas fa-warehouse text-primary me-2"></i>
+                                            <span th:text="${depot.nomDepot}">Dépôt Central</span>
+                                        </td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(depot.quantiteTotale, 0, 'COMMA', 2, 'POINT')}">100.00</td>
+                                        <td class="text-end text-warning" th:text="${#numbers.formatDecimal(depot.quantiteReservee ?: 0, 0, 'COMMA', 2, 'POINT')}">0.00</td>
+                                        <td class="text-end fw-bold text-success" th:text="${#numbers.formatDecimal(depot.quantiteDisponible, 0, 'COMMA', 2, 'POINT')}">100.00</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(depot.cmup, 0, 'COMMA', 2, 'POINT') + ' MGA'}">1000.00 MGA</td>
+                                        <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(depot.valeur, 0, 'COMMA', 0, 'POINT') + ' MGA'}">100 000 MGA</td>
+                                    </tr>
+                                    <tr th:if="${etatStock.detailDepots == null || etatStock.detailDepots.isEmpty()}">
+                                        <td colspan="6" class="text-center text-muted">Aucun stock</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lots en stock -->
+                <div class="card card-round mt-3">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-layer-group me-2"></i>Lots en Stock (FIFO)
+                        </div>
+                        <div class="card-tools">
+                            <span class="badge bg-primary" th:text="${etatStock.detailLots?.size() ?: 0} + ' lots'">0 lots</span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>#</th>
+                                        <th>N° Lot</th>
+                                        <th>Dépôt</th>
+                                        <th>Date entrée</th>
+                                        <th>Date péremption</th>
+                                        <th class="text-end">Qté restante</th>
+                                        <th class="text-end">Coût unit.</th>
+                                        <th class="text-end">Valeur</th>
+                                        <th class="text-center">Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="lot, iter : ${etatStock.detailLots}"
+                                        th:classappend="${lot.statut == 'EXPIRE' or lot.statut == 'BLOQUE'} ? 'table-warning' : ''">
+                                        <td th:text="${iter.count}">1</td>
+                                        <td>
+                                            <span class="fw-bold" th:text="${lot.numeroLot}">LOT-001</span>
+                                            <br th:if="${lot.numeroSerie != null}">
+                                            <small class="text-muted" th:if="${lot.numeroSerie != null}" th:text="'S/N: ' + ${lot.numeroSerie}">S/N: 123</small>
+                                        </td>
+                                        <td th:text="${lot.nomDepot}">Dépôt</td>
+                                        <td th:text="${#temporals.format(lot.dateEntree, 'dd/MM/yyyy')}">01/01/2026</td>
+                                        <td>
+                                            <span th:if="${lot.datePeremption != null}"
+                                                  th:classappend="${lot.jourRestants != null && lot.jourRestants < 30} ? 'text-danger fw-bold' : ''"
+                                                  th:text="${#temporals.format(lot.datePeremption, 'dd/MM/yyyy')}">31/12/2026</span>
+                                            <span th:unless="${lot.datePeremption != null}" class="text-muted">-</span>
+                                            <br th:if="${lot.jourRestants != null && lot.jourRestants < 90}">
+                                            <small th:if="${lot.jourRestants != null && lot.jourRestants < 90}"
+                                                   th:classappend="${lot.jourRestants < 30} ? 'text-danger' : 'text-warning'"
+                                                   th:text="${lot.jourRestants} + ' jours'">30 jours</small>
+                                        </td>
+                                        <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(lot.quantiteRestante, 0, 'COMMA', 2, 'POINT')}">50.00</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(lot.coutUnitaire, 0, 'COMMA', 2, 'POINT') + ' MGA'}">1000.00 MGA</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(lot.quantiteRestante * lot.coutUnitaire, 0, 'COMMA', 0, 'POINT') + ' MGA'}">50 000 MGA</td>
+                                        <td class="text-center">
+                                            <span th:switch="${lot.statut}">
+                                                <span th:case="'ACTIF'" class="badge bg-success">Actif</span>
+                                                <span th:case="'BLOQUE'" class="badge bg-danger">Bloqué</span>
+                                                <span th:case="'EXPIRE'" class="badge bg-dark">Expiré</span>
+                                                <span th:case="'QUARANTAINE'" class="badge bg-warning">Quarantaine</span>
+                                                <span th:case="'RESERVE'" class="badge bg-info">Réservé</span>
+                                                <span th:case="*" class="badge bg-secondary" th:text="${lot.statut}">Autre</span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${etatStock.detailLots == null || etatStock.detailLots.isEmpty()}">
+                                        <td colspan="9" class="text-center text-muted py-3">Aucun lot en stock</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Derniers mouvements -->
+                <div class="card card-round mt-3">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-history me-2"></i>Derniers Mouvements
+                        </div>
+                        <div class="card-tools">
+                            <a th:href="@{/stocks/mouvements(articleId=${article.idArticle})}" class="btn btn-sm btn-link">
+                                Voir tout <i class="fas fa-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Lot</th>
+                                        <th>Dépôt</th>
+                                        <th class="text-end">Quantité</th>
+                                        <th class="text-end">Coût</th>
+                                        <th>Par</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="mvt : ${etatStock.derniersMouvements}">
+                                        <td th:text="${#temporals.format(mvt.dateMouvement, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                                        <td>
+                                            <span class="badge"
+                                                  th:classappend="${mvt.sens == 'E'} ? 'bg-success' : 'bg-danger'"
+                                                  th:text="${mvt.typeLibelle}">Entrée</span>
+                                        </td>
+                                        <td th:text="${mvt.numeroLot ?: '-'}">LOT-001</td>
+                                        <td th:text="${mvt.nomDepot}">Dépôt</td>
+                                        <td class="text-end">
+                                            <span th:classappend="${mvt.sens == 'E'} ? 'text-success' : 'text-danger'">
+                                                <span th:if="${mvt.sens == 'E'}">+</span>
+                                                <span th:if="${mvt.sens == 'S'}">-</span>
+                                                <span th:text="${#numbers.formatDecimal(mvt.quantite, 0, 'COMMA', 2, 'POINT')}">100.00</span>
+                                            </span>
+                                        </td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(mvt.coutUnitaire, 0, 'COMMA', 2, 'POINT') + ' MGA'}">1000.00</td>
+                                        <td th:text="${mvt.utilisateur ?: '-'}">User</td>
+                                    </tr>
+                                    <tr th:if="${etatStock.derniersMouvements == null || etatStock.derniersMouvements.isEmpty()}">
+                                        <td colspan="7" class="text-center text-muted py-3">Aucun mouvement</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

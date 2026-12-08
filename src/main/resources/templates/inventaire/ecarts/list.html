@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Écarts d'Inventaire</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/inventaire/comptages}" class="btn btn-secondary btn-round me-2">
+            <i class="fas fa-calculator me-2"></i>Comptages
+        </a>
+        <button type="button" class="btn btn-primary btn-round" id="btnExport" th:if="${ecarts != null and not ecarts.empty}">
+            <i class="fas fa-download me-2"></i>Exporter
+        </button>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Filtres -->
+        <div class="card card-round mb-4">
+            <div class="card-header">
+                <div class="card-title">Filtres</div>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/inventaire/ecarts}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Dépôt</label>
+                        <select name="depotId" class="form-select">
+                            <option value="">Tous les dépôts</option>
+                            <option th:each="depot : ${depots}" 
+                                    th:value="${depot.idDepot}" 
+                                    th:text="${depot.nom}"
+                                    th:selected="${depot.idDepot == param.depotId}">Dépôt</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Type d'écart</label>
+                        <select name="typeEcart" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="POSITIF" th:selected="${param.typeEcart == 'POSITIF'}">Surplus (+)</option>
+                            <option value="NEGATIF" th:selected="${param.typeEcart == 'NEGATIF'}">Manque (-)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Statut</label>
+                        <select name="statut" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="NON_TRAITE" th:selected="${param.statut == 'NON_TRAITE'}">Non traité</option>
+                            <option value="REGULARISE" th:selected="${param.statut == 'REGULARISE'}">Régularisé</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date début</label>
+                        <input type="date" name="dateDebut" class="form-control" th:value="${param.dateDebut}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date fin</label>
+                        <input type="date" name="dateFin" class="form-control" th:value="${param.dateFin}">
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-round w-100">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card card-round card-secondary">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-big text-center text-white me-3">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div>
+                                <p class="card-category text-white-50 mb-0">Total Écarts</p>
+                                <h4 class="card-title text-white mb-0" th:text="${totalEcarts != null ? totalEcarts : 0}">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round card-success">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-big text-center text-white me-3">
+                                <i class="fas fa-plus-circle"></i>
+                            </div>
+                            <div>
+                                <p class="card-category text-white-50 mb-0">Surplus</p>
+                                <h4 class="card-title text-white mb-0" th:text="${surplusCount != null ? surplusCount : 0}">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round card-danger">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-big text-center text-white me-3">
+                                <i class="fas fa-minus-circle"></i>
+                            </div>
+                            <div>
+                                <p class="card-category text-white-50 mb-0">Manques</p>
+                                <h4 class="card-title text-white mb-0" th:text="${manqueCount != null ? manqueCount : 0}">0</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round card-warning">
+                    <div class="card-body py-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-big text-center text-white me-3">
+                                <i class="fas fa-coins"></i>
+                            </div>
+                            <div>
+                                <p class="card-category text-white-50 mb-0">Valeur Écarts</p>
+                                <h4 class="card-title text-white mb-0" th:text="${#numbers.formatDecimal(valeurEcarts != null ? valeurEcarts : 0, 1, 'COMMA', 0, 'POINT')} + ' MGA'">0 MGA</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des écarts -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-balance-scale me-2"></i>Liste des Écarts
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="ecartsTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>N° Mouvement</th>
+                                <th>Article</th>
+                                <th>Dépôt</th>
+                                <th class="text-end">Qté Avant</th>
+                                <th class="text-end">Qté Après</th>
+                                <th class="text-end">Quantité</th>
+                                <th class="text-end">Valeur</th>
+                                <th>Statut</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="ecart : ${ecarts}" th:if="${ecarts != null}">
+                                <td th:text="${ecart.dateMouvement != null ? #temporals.format(ecart.dateMouvement, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2024</td>
+                                <td th:text="${ecart.numeroMouvement != null ? ecart.numeroMouvement : '-'}">MVT-001</td>
+                                <td>
+                                    <span th:if="${ecart.article != null}" th:text="${ecart.article.codeArticle + ' - ' + ecart.article.designation}">Article</span>
+                                    <span th:unless="${ecart.article != null}">-</span>
+                                </td>
+                                <td th:text="${ecart.depot != null ? ecart.depot.nom : '-'}">Dépôt</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(ecart.quantiteAvant != null ? ecart.quantiteAvant : 0, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(ecart.quantiteApres != null ? ecart.quantiteApres : 0, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                                <td class="text-end">
+                                    <span th:with="diff=${ecart.quantite}" th:if="${diff != null and diff.compareTo(T(java.math.BigDecimal).ZERO) > 0}" class="text-success fw-bold"
+                                          th:text="'+' + #numbers.formatDecimal(diff, 1, 'COMMA', 2, 'POINT')">+0.00</span>
+                                    <span th:with="diff=${ecart.quantite}" th:if="${diff != null and diff.compareTo(T(java.math.BigDecimal).ZERO) < 0}" class="text-danger fw-bold"
+                                          th:text="${#numbers.formatDecimal(diff, 1, 'COMMA', 2, 'POINT')}">-0.00</span>
+                                    <span th:with="diff=${ecart.quantite}" th:if="${diff == null or diff.compareTo(T(java.math.BigDecimal).ZERO) == 0}" class="text-muted">0.00</span>
+                                </td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(ecart.valeurMouvement != null ? ecart.valeurMouvement : 0, 1, 'COMMA', 2, 'POINT')} + ' MGA'">0 MGA</td>
+                                <td>
+                                    <span class="badge bg-success">Traité</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/mouvements-stock/{id}(id=${ecart.idMouvementValorise})}" 
+                                           class="btn btn-outline-info" title="Voir détail">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${ecarts == null or #lists.isEmpty(ecarts)}">
+                                <td colspan="10" class="text-center py-4">
+                                    <div class="text-muted">
+                                        <i class="fas fa-check-circle fa-3x mb-3 text-success"></i>
+                                        <p>Aucun écart d'inventaire trouvé</p>
+                                        <small>Les écarts apparaissent après la validation des comptages</small>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script th:inline="javascript">
+            $(document).ready(function() {
+                // Export button
+                $('#btnExport').click(function() {
+                    window.location.href = '/inventaire/ecarts/export?' + window.location.search.substring(1);
+                });
+                
+                // Regularization
+                $('.btn-regulariser').click(function() {
+                    var id = $(this).data('id');
+                    if (confirm('Voulez-vous régulariser cet écart ? Cela créera un mouvement d\'ajustement.')) {
+                        $.post('/inventaire/ecarts/' + id + '/regulariser', function(response) {
+                            location.reload();
+                        }).fail(function() {
+                            alert('Erreur lors de la régularisation');
+                        });
+                    }
+                });
+            });
+        </script>
+    </th:block>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Liste des Proformas - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Liste des Proformas</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item">Proformas</li>
+                </ul>
+            </div>
+
+            <!-- Messages flash -->
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <!-- Statistiques -->
+            <div class="row">
+                <div class="col-sm-6 col-md-4">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-primary bubble-shadow-small">
+                                        <i class="fas fa-file-invoice"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Total Proformas</p>
+                                        <h4 class="card-title" th:text="${stats.total}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-success bubble-shadow-small">
+                                        <i class="fas fa-trophy"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Moins-disant</p>
+                                        <h4 class="card-title" th:text="${stats.moinsDisant}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-warning bubble-shadow-small">
+                                        <i class="fas fa-check-circle"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Sélectionnés</p>
+                                        <h4 class="card-title" th:text="${stats.selectionnes}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtres -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="d-flex align-items-center">
+                                <h4 class="card-title">Filtres</h4>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/proformas}" method="get" class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label">Fournisseur</label>
+                                    <select name="fournisseurId" class="form-select">
+                                        <option value="">Tous les fournisseurs</option>
+                                        <option th:each="f : ${fournisseurs}" 
+                                                th:value="${f.idFournisseur}" 
+                                                th:text="${f.raisonSociale}"
+                                                th:selected="${param.fournisseurId != null && param.fournisseurId[0] == f.idFournisseur.toString()}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label">Statut</label>
+                                    <select name="statut" class="form-select">
+                                        <option value="">Tous les statuts</option>
+                                        <option value="EN_ATTENTE" th:selected="${param.statut != null && param.statut[0] == 'EN_ATTENTE'}">En attente</option>
+                                        <option value="VALIDEE" th:selected="${param.statut != null && param.statut[0] == 'VALIDEE'}">Validée</option>
+                                        <option value="REJETEE" th:selected="${param.statut != null && param.statut[0] == 'REJETEE'}">Rejetée</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-primary me-2">
+                                        <i class="fa fa-search"></i> Filtrer
+                                    </button>
+                                    <a th:href="@{/proformas}" class="btn btn-secondary">
+                                        <i class="fa fa-times"></i> Réinitialiser
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tableau des proformas -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="d-flex align-items-center">
+                                <h4 class="card-title">Proformas</h4>
+                                <a th:href="@{/consultations-proforma}" class="btn btn-primary btn-round ms-auto">
+                                    <i class="fa fa-plus"></i> Nouvelle Consultation
+                                </a>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div th:if="${#lists.isEmpty(proformas)}" class="text-center text-muted py-4">
+                                <i class="fa fa-inbox fa-3x mb-3"></i>
+                                <p>Aucun proforma trouvé</p>
+                            </div>
+                            
+                            <div th:if="${!#lists.isEmpty(proformas)}" class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>N° Proforma</th>
+                                            <th>Consultation</th>
+                                            <th>Fournisseur</th>
+                                            <th>Montant TTC</th>
+                                            <th>Délai</th>
+                                            <th>Statut</th>
+                                            <th>Date</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="proforma : ${proformas}"
+                                            th:class="${proforma.estMoinsDisant} ? 'table-success' : (${proforma.estSelectionne} ? 'table-primary' : '')">
+                                            <td>
+                                                <a th:href="@{/consultations-proforma/{cid}/proformas/{pid}(cid=${proforma.consultation.idConsultation}, pid=${proforma.idProforma})}"
+                                                   th:text="${proforma.numeroProforma}" class="fw-bold">PF-XXX</a>
+                                                <i th:if="${proforma.estMoinsDisant}" class="fa fa-trophy text-warning ms-1" title="Moins-disant"></i>
+                                                <i th:if="${proforma.estSelectionne}" class="fa fa-check-circle text-success ms-1" title="Sélectionné"></i>
+                                            </td>
+                                            <td>
+                                                <a th:href="@{/consultations-proforma/{id}(id=${proforma.consultation.idConsultation})}"
+                                                   th:text="${proforma.consultation.numeroConsultation}">CP-XXX</a>
+                                            </td>
+                                            <td>
+                                                <strong th:text="${proforma.fournisseur.raisonSociale}">Fournisseur</strong>
+                                                <br><small class="text-muted" th:text="${proforma.fournisseur.codeFournisseur}"></small>
+                                            </td>
+                                            <td th:text="${proforma.montantTtc != null} ? ${#numbers.formatDecimal(proforma.montantTtc, 0, 'COMMA', 0, 'POINT')} + ' ' + ${proforma.devise ?: 'MGA'} : '-'"></td>
+                                            <td th:text="${proforma.delaiLivraisonJours != null} ? ${proforma.delaiLivraisonJours} + ' jrs' : '-'"></td>
+                                            <td>
+                                                <span th:if="${proforma.estSelectionne}" class="badge bg-success">Sélectionné</span>
+                                                <span th:if="${!proforma.estSelectionne && proforma.estMoinsDisant}" class="badge bg-info">Moins-disant</span>
+                                                <span th:if="${!proforma.estSelectionne && !proforma.estMoinsDisant}" class="badge bg-secondary">En attente</span>
+                                            </td>
+                                            <td th:text="${proforma.createdAt != null} ? ${#temporals.format(proforma.createdAt, 'dd/MM/yyyy')} : '-'"></td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <a th:href="@{/consultations-proforma/{cid}/proformas/{pid}(cid=${proforma.consultation.idConsultation}, pid=${proforma.idProforma})}"
+                                                       class="btn btn-sm btn-info" title="Voir détails">
+                                                        <i class="fa fa-eye"></i>
+                                                    </a>
+                                                    <a th:href="@{/consultations-proforma/{id}(id=${proforma.consultation.idConsultation})}"
+                                                       class="btn btn-sm btn-outline-primary" title="Voir consultation">
+                                                        <i class="fa fa-folder-open"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Picking - Préparation des commandes</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-boxes me-2"></i>Picking - Préparation des commandes
+            </h1>
+            <a th:href="@{/ventes/livraisons}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour
+            </a>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Livraisons à préparer -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 bg-warning">
+                <h6 class="m-0 font-weight-bold">
+                    <i class="fas fa-clock me-1"></i>Livraisons en attente de préparation
+                </h6>
+            </div>
+            <div class="card-body">
+                <div th:if="${livraisonsAPreprarer == null || livraisonsAPreprarer.isEmpty()}" class="text-center text-muted py-4">
+                    <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                    <p>Aucune livraison en attente de préparation</p>
+                </div>
+                
+                <div th:each="livraison : ${livraisonsAPreprarer}" class="card mb-3 border-warning">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong th:text="${livraison.numeroLivraison}"></strong>
+                            <span class="badge bg-secondary ms-2" th:text="${livraison.statut}"></span>
+                        </div>
+                        <div>
+                            <span class="text-muted me-3" th:text="'Commande: ' + ${livraison.commande?.numeroCommande}"></span>
+                            <span th:text="${livraison.client?.raisonSociale ?: livraison.commande?.client?.raisonSociale}"></span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-bordered mb-3">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Article</th>
+                                    <th class="text-center">Quantité</th>
+                                    <th class="text-center">Emplacement</th>
+                                    <th class="text-center">Prélevé</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="ligne : ${livraison.lignes}">
+                                    <td>
+                                        <span th:text="${ligne.article?.designation}"></span>
+                                        <br/><small class="text-muted" th:text="${ligne.article?.codeArticle}"></small>
+                                    </td>
+                                    <td class="text-center fw-bold" th:text="${ligne.quantite}"></td>
+                                    <td class="text-center">
+                                        <span th:text="${ligne.article?.emplacement ?: 'N/A'}"></span>
+                                    </td>
+                                    <td class="text-center">
+                                        <input type="checkbox" class="form-check-input picking-check" />
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <div class="d-flex justify-content-end gap-2">
+                            <a th:href="@{/ventes/livraisons/{id}(id=${livraison.idLivraison})}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-eye me-1"></i>Détails
+                            </a>
+                            <form th:action="@{/ventes/livraisons/{id}/prete(id=${livraison.idLivraison})}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    <i class="fas fa-check me-1"></i>Marquer prête
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Livraisons prêtes -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 bg-info text-white">
+                <h6 class="m-0 font-weight-bold">
+                    <i class="fas fa-check-circle me-1"></i>Livraisons prêtes à partir
+                </h6>
+            </div>
+            <div class="card-body">
+                <div th:if="${livraisonsPretes == null || livraisonsPretes.isEmpty()}" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-3x mb-3"></i>
+                    <p>Aucune livraison prête</p>
+                </div>
+                
+                <div class="table-responsive" th:if="${livraisonsPretes != null && !livraisonsPretes.isEmpty()}">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>N° Livraison</th>
+                                <th>Commande</th>
+                                <th>Client</th>
+                                <th>Nb articles</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="liv : ${livraisonsPretes}">
+                                <td>
+                                    <a th:href="@{/ventes/livraisons/{id}(id=${liv.idLivraison})}" th:text="${liv.numeroLivraison}"></a>
+                                </td>
+                                <td th:text="${liv.commande?.numeroCommande}"></td>
+                                <td th:text="${liv.client?.raisonSociale ?: liv.commande?.client?.raisonSociale}"></td>
+                                <td class="text-center" th:text="${liv.lignes?.size() ?: 0}"></td>
+                                <td>
+                                    <form th:action="@{/ventes/livraisons/{id}/demarrer(id=${liv.idLivraison})}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-primary btn-sm">
+                                            <i class="fas fa-truck me-1"></i>Démarrer
+                                        </button>
+                                    </form>
+                                    <a th:href="@{/ventes/livraisons/{id}/bon-livraison(id=${liv.idLivraison})}" 
+                                       class="btn btn-outline-info btn-sm" target="_blank">
+                                        <i class="fas fa-file-pdf"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Livraisons en cours -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 bg-primary text-white">
+                <h6 class="m-0 font-weight-bold">
+                    <i class="fas fa-truck me-1"></i>Livraisons en cours
+                </h6>
+            </div>
+            <div class="card-body">
+                <div th:if="${livraisonsEnCours == null || livraisonsEnCours.isEmpty()}" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-3x mb-3"></i>
+                    <p>Aucune livraison en cours</p>
+                </div>
+                
+                <div class="table-responsive" th:if="${livraisonsEnCours != null && !livraisonsEnCours.isEmpty()}">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>N° Livraison</th>
+                                <th>Commande</th>
+                                <th>Client</th>
+                                <th>Adresse</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="liv : ${livraisonsEnCours}">
+                                <td>
+                                    <a th:href="@{/ventes/livraisons/{id}(id=${liv.idLivraison})}" th:text="${liv.numeroLivraison}"></a>
+                                </td>
+                                <td th:text="${liv.commande?.numeroCommande}"></td>
+                                <td th:text="${liv.client?.raisonSociale ?: liv.commande?.client?.raisonSociale}"></td>
+                                <td th:text="${liv.adresseLivraison ?: liv.commande?.adresseLivraison ?: '-'}"></td>
+                                <td>
+                                    <form th:action="@{/ventes/livraisons/{id}/valider(id=${liv.idLivraison})}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-success btn-sm">
+                                            <i class="fas fa-check-double me-1"></i>Valider
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+    // Mise en surbrillance des lignes cochées
+    document.querySelectorAll('.picking-check').forEach(function(checkbox) {
+        checkbox.addEventListener('change', function() {
+            const row = this.closest('tr');
+            if (this.checked) {
+                row.classList.add('table-success');
+            } else {
+                row.classList.remove('table-success');
+            }
+        });
+    });
+</script>
+</th:block>
+</body>
+</html>

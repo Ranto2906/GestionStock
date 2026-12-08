@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Clôture Mensuelle</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour Dashboard
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <div class="row">
+            <!-- Formulaire de clôture -->
+            <div class="col-md-6">
+                <div class="card card-round">
+                    <div class="card-header bg-primary text-white">
+                        <div class="card-title">
+                            <i class="fas fa-calendar-check me-2"></i>Nouvelle Clôture
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/stocks/cloture}" method="post" id="clotureForm">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Période à clôturer</label>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <select name="mois" class="form-select" required>
+                                            <option value="">Mois</option>
+                                            <option value="1" th:selected="${moisCourant == 1}">Janvier</option>
+                                            <option value="2" th:selected="${moisCourant == 2}">Février</option>
+                                            <option value="3" th:selected="${moisCourant == 3}">Mars</option>
+                                            <option value="4" th:selected="${moisCourant == 4}">Avril</option>
+                                            <option value="5" th:selected="${moisCourant == 5}">Mai</option>
+                                            <option value="6" th:selected="${moisCourant == 6}">Juin</option>
+                                            <option value="7" th:selected="${moisCourant == 7}">Juillet</option>
+                                            <option value="8" th:selected="${moisCourant == 8}">Août</option>
+                                            <option value="9" th:selected="${moisCourant == 9}">Septembre</option>
+                                            <option value="10" th:selected="${moisCourant == 10}">Octobre</option>
+                                            <option value="11" th:selected="${moisCourant == 11}">Novembre</option>
+                                            <option value="12" th:selected="${moisCourant == 12}">Décembre</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <select name="annee" class="form-select" required>
+                                            <option value="">Année</option>
+                                            <option th:each="an : ${annees}" 
+                                                    th:value="${an}" 
+                                                    th:text="${an}"
+                                                    th:selected="${an == anneeCourante}">2026</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Dépôt (optionnel)</label>
+                                <select name="depotId" class="form-select">
+                                    <option value="">Tous les dépôts</option>
+                                    <option th:each="depot : ${depots}" 
+                                            th:value="${depot.idDepot}" 
+                                            th:text="${depot.nom}">Dépôt</option>
+                                </select>
+                                <small class="text-muted">Laisser vide pour clôturer tous les dépôts</small>
+                            </div>
+
+                            <div class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>Attention:</strong> La clôture fige les valeurs de stock à la date de fin de période. 
+                                Cette opération est irréversible.
+                            </div>
+
+                            <div class="form-check mb-3">
+                                <input class="form-check-input" type="checkbox" id="confirmerCloture" required>
+                                <label class="form-check-label" for="confirmerCloture">
+                                    Je confirme vouloir effectuer cette clôture
+                                </label>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-round btn-lg">
+                                    <i class="fas fa-lock me-2"></i>Effectuer la clôture
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Informations -->
+                <div class="card card-round mt-3">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-info-circle me-2"></i>À propos de la clôture
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p>La clôture mensuelle permet de :</p>
+                        <ul>
+                            <li>Figer les valeurs de stock à une date donnée</li>
+                            <li>Calculer les valorisations FIFO, LIFO et CMUP</li>
+                            <li>Générer un état pour la comptabilité</li>
+                            <li>Servir de base pour les écritures comptables</li>
+                        </ul>
+                        <p class="text-muted mb-0">
+                            <i class="fas fa-lightbulb me-2"></i>
+                            Il est recommandé d'effectuer la clôture en début de mois suivant, 
+                            après vérification de tous les mouvements.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Historique des clôtures -->
+            <div class="col-md-6">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-history me-2"></i>Historique des Clôtures
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Période</th>
+                                        <th>Dépôt</th>
+                                        <th class="text-end">Valeur FIFO</th>
+                                        <th class="text-end">Valeur CMUP</th>
+                                        <th>Date clôture</th>
+                                        <th>Par</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="cloture : ${historiqueClotures}">
+                                        <td>
+                                            <span class="fw-bold" 
+                                                  th:text="${#temporals.format(cloture.dateCloture, 'MM/yyyy')}">01/2026</span>
+                                        </td>
+                                        <td th:text="${cloture.depot?.nom ?: 'Tous'}">Dépôt</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(cloture.valeurFifo, 0, 'COMMA', 0, 'POINT') + ' MGA'}">100 000 MGA</td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(cloture.valeurCmup, 0, 'COMMA', 0, 'POINT') + ' MGA'}">100 000 MGA</td>
+                                        <td th:text="${#temporals.format(cloture.dateCreation, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</td>
+                                        <td th:text="${cloture.utilisateur?.nom ?: '-'}">User</td>
+                                    </tr>
+                                    <tr th:if="${historiqueClotures == null || historiqueClotures.isEmpty()}">
+                                        <td colspan="6" class="text-center text-muted py-4">
+                                            Aucune clôture effectuée
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Aperçu avant clôture -->
+                <div class="card card-round mt-3">
+                    <div class="card-header bg-info text-white">
+                        <div class="card-title">
+                            <i class="fas fa-eye me-2"></i>Aperçu Stock Actuel
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-4">
+                                <h4 class="text-success mb-1" th:text="${#numbers.formatDecimal(apercuStock?.valeurFifo ?: 0, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</h4>
+                                <p class="text-muted mb-0">Valeur FIFO</p>
+                            </div>
+                            <div class="col-md-4">
+                                <h4 class="text-danger mb-1" th:text="${#numbers.formatDecimal(apercuStock?.valeurLifo ?: 0, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</h4>
+                                <p class="text-muted mb-0">Valeur LIFO</p>
+                            </div>
+                            <div class="col-md-4">
+                                <h4 class="text-primary mb-1" th:text="${#numbers.formatDecimal(apercuStock?.valeurCmup ?: 0, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</h4>
+                                <p class="text-muted mb-0">Valeur CMUP</p>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1">
+                                    <span class="text-muted">Nb articles:</span>
+                                    <span class="fw-bold" th:text="${apercuStock?.nbArticles ?: 0}">0</span>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1">
+                                    <span class="text-muted">Nb lots:</span>
+                                    <span class="fw-bold" th:text="${apercuStock?.nbLots ?: 0}">0</span>
+                                </p>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-0">
+                                    <span class="text-muted">En rupture:</span>
+                                    <span class="fw-bold text-danger" th:text="${apercuStock?.nbRuptures ?: 0}">0</span>
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-0">
+                                    <span class="text-muted">Lots expirés:</span>
+                                    <span class="fw-bold text-warning" th:text="${apercuStock?.nbLotsExpires ?: 0}">0</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script th:inline="javascript">
+            $(document).ready(function() {
+                $('#clotureForm').on('submit', function(e) {
+                    if (!$('#confirmerCloture').is(':checked')) {
+                        e.preventDefault();
+                        alert('Veuillez confirmer la clôture');
+                        return false;
+                    }
+                    
+                    return confirm('Êtes-vous sûr de vouloir effectuer cette clôture ? Cette opération est irréversible.');
+                });
+            });
+        </script>
+    </th:block>
+</body>
+</html>

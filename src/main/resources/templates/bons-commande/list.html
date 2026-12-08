@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Bons de commande - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Bons de commande</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home"><a th:href="@{/}"><i class="icon-home"></i></a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Bons de commande</a></li>
+                </ul>
+            </div>
+
+            <!-- KPIs -->
+            <div class="row">
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-warning bubble-shadow-small">
+                                        <i class="fa fa-pen"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">En signature</p>
+                                        <h4 class="card-title" th:text="${stats.enSignature}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-success bubble-shadow-small">
+                                        <i class="fa fa-check-double"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">Signés</p>
+                                        <h4 class="card-title" th:text="${stats.signes}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-info bubble-shadow-small">
+                                        <i class="fa fa-truck"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">En livraison</p>
+                                        <h4 class="card-title" th:text="${stats.enLivraison}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-primary bubble-shadow-small">
+                                        <i class="fa fa-money-bill"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">Montant total</p>
+                                        <h4 class="card-title" th:text="${#numbers.formatDecimal(stats.montantTotal / 1000000, 0, 'COMMA', 1, 'POINT')} + ' M'">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtres -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title">Filtres</h4>
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+                            <i class="fa fa-filter"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="collapse show" id="filterCollapse">
+                    <div class="card-body">
+                        <form th:action="@{/bons-commande}" method="get" class="row">
+                            <div class="col-md-2">
+                                <label class="form-label">Statut</label>
+                                <select name="statut" class="form-select">
+                                    <option value="">Tous</option>
+                                    <option value="BROUILLON">Brouillon</option>
+                                    <option value="EN_SIGNATURE">En signature</option>
+                                    <option value="SIGNE">Signé</option>
+                                    <option value="ENVOYE">Envoyé</option>
+                                    <option value="EN_LIVRAISON">En livraison</option>
+                                    <option value="LIVRE">Livré</option>
+                                    <option value="FACTURE">Facturé</option>
+                                    <option value="ANNULE">Annulé</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Fournisseur</label>
+                                <select name="fournisseurId" class="form-select">
+                                    <option value="">Tous</option>
+                                    <option th:each="f : ${fournisseurs}" 
+                                            th:value="${f.idFournisseur}" th:text="${f.raisonSociale}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Date début</label>
+                                <input type="date" name="dateDebut" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Date fin</label>
+                                <input type="date" name="dateFin" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Montant min</label>
+                                <input type="number" name="montantMin" class="form-control" placeholder="MGA">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa fa-search"></i> Filtrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des BC -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title">Liste des bons de commande</h4>
+                        <a th:href="@{/bons-commande/nouveau}" class="btn btn-primary"
+                           sec:authorize="hasAnyRole('ACHETEUR', 'RESP_ACHAT', 'ADMIN')">
+                            <i class="fa fa-plus"></i> Créer Bon de Commande
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="tableBC" class="display table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>N° BC</th>
+                                    <th>DA associée</th>
+                                    <th>Fournisseur</th>
+                                    <th>Montant TTC</th>
+                                    <th>Statut</th>
+                                    <th>Signatures</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="bc : ${bonsCommande}">
+                                    <td>
+                                        <a th:href="@{/bons-commande/{id}(id=${bc.idBonCommande})}" 
+                                           th:text="${bc.numeroBc}" class="fw-bold"></a>
+                                    </td>
+                                    <td>
+                                        <a th:if="${bc.demandeAchat}" th:href="@{/demandes-achat/{id}(id=${bc.demandeAchat.idDemandeAchat})}"
+                                           th:text="${bc.demandeAchat.numeroDa}"></a>
+                                        <span th:unless="${bc.demandeAchat}" class="text-muted">-</span>
+                                    </td>
+                                    <td th:text="${bc.fournisseur.raisonSociale}"></td>
+                                    <td th:text="${#numbers.formatDecimal(bc.montantTotal, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                    <td>
+                                        <span th:class="${'badge ' + (bc.statut == 'BROUILLON' ? 'bg-secondary' : (bc.statut == 'EN_SIGNATURE' ? 'bg-warning' : (bc.statut == 'SIGNE' ? 'bg-success' : (bc.statut == 'ENVOYE' ? 'bg-info' : (bc.statut == 'EN_LIVRAISON' ? 'bg-primary' : (bc.statut == 'ANNULE' ? 'bg-danger' : 'bg-dark'))))))}" th:text="${bc.statut}"></span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">-</span>
+                                    </td>
+                                    <td th:text="${bc.createdAt != null ? #temporals.format(bc.createdAt, 'dd/MM/yyyy') : '-'}"></td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <a th:href="@{/bons-commande/{id}(id=${bc.idBonCommande})}" 
+                                               class="btn btn-sm btn-info" title="Voir">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
+                                            <a th:if="${bc.statut == 'SIGNE' || bc.statut == 'ENVOYE'}"
+                                               th:href="@{/bons-commande/{id}/print(id=${bc.idBonCommande})}" 
+                                               class="btn btn-sm btn-outline-secondary" title="Imprimer"
+                                               target="_blank">
+                                                <i class="fa fa-print"></i>
+                                            </a>
+                                            <a th:if="${bc.statut == 'SIGNE' || bc.statut == 'ENVOYE' || bc.statut == 'EN_LIVRAISON'}"
+                                               th:href="@{/bons-reception/nouveau(bcId=${bc.idBonCommande})}"
+                                               class="btn btn-sm btn-success" title="Créer BR">
+                                                <i class="fa fa-truck-loading"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seuil signature DG -->
+            <div class="alert alert-info">
+                <i class="fa fa-info-circle"></i>
+                <strong>Règle de signature:</strong> Les bons de commande de plus de <strong>5 000 000 MGA</strong> 
+                nécessitent la signature du Directeur Général en plus de celle du DAF.
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script th:inline="none">
+    $(document).ready(function() {
+        $('#tableBC').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+            },
+            order: [[6, 'desc']],
+            pageLength: 25
+        });
+    });
+</script>
+</th:block>
+</body>
+</html>

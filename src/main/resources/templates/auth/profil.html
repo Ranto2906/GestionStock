@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Mon Profil</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <div class="row">
+            <!-- Informations du profil -->
+            <div class="col-md-4">
+                <div class="card card-profile">
+                    <div class="card-header" style="background: linear-gradient(135deg, #1572B8 0%, #0d47a1 100%);">
+                        <div class="profile-picture">
+                            <div class="avatar avatar-xxl">
+                                <span class="avatar-title rounded-circle bg-white text-primary"
+                                      style="font-size: 2rem;">
+                                    <span th:text="${utilisateur.username.substring(0,1).toUpperCase()}">U</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body text-center">
+                        <h4 class="mb-1" th:text="${utilisateur.username}">Username</h4>
+                        <p class="text-muted mb-3" th:text="${utilisateur.email ?: 'Email non défini'}">email@example.com</p>
+                        
+                        <div class="mb-3">
+                            <span th:each="role : ${roles}" 
+                                  class="badge me-1 mb-1"
+                                  th:classappend="${role.niveauHierarchique >= 4 ? 'bg-danger' : 
+                                                   (role.niveauHierarchique >= 3 ? 'bg-warning' : 
+                                                   (role.niveauHierarchique >= 2 ? 'bg-info' : 'bg-secondary'))}"
+                                  th:text="${role.nom}">Rôle</span>
+                        </div>
+                        
+                        <hr>
+                        
+                        <div class="text-start">
+                            <p class="mb-2">
+                                <i class="fas fa-calendar-alt text-muted me-2"></i>
+                                <strong>Membre depuis:</strong>
+                                <span th:text="${#temporals.format(utilisateur.createdAt, 'dd/MM/yyyy')}">Date</span>
+                            </p>
+                            <p class="mb-2">
+                                <i class="fas fa-clock text-muted me-2"></i>
+                                <strong>Dernière connexion:</strong>
+                                <span th:if="${utilisateur.lastLogin}" 
+                                      th:text="${#temporals.format(utilisateur.lastLogin, 'dd/MM/yyyy HH:mm')}">Date</span>
+                                <span th:unless="${utilisateur.lastLogin}" class="text-muted">-</span>
+                            </p>
+                            <p class="mb-0">
+                                <i class="fas fa-shield-alt text-muted me-2"></i>
+                                <strong>Statut:</strong>
+                                <span th:if="${utilisateur.actif}" class="badge bg-success">Actif</span>
+                                <span th:unless="${utilisateur.actif}" class="badge bg-danger">Inactif</span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulaire de modification -->
+            <div class="col-md-8">
+                <!-- Messages -->
+                <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <span th:text="${successMessage}">Succès</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+                <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <span th:text="${errorMessage}">Erreur</span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+
+                <!-- Changer le mot de passe -->
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title">
+                            <i class="fas fa-key me-2"></i>Changer le mot de passe
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/profil/password}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label">Mot de passe actuel</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                    <input type="password" name="currentPassword" class="form-control" 
+                                           placeholder="Votre mot de passe actuel" required>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Nouveau mot de passe</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-key"></i></span>
+                                        <input type="password" name="newPassword" class="form-control" 
+                                               placeholder="Nouveau mot de passe" required minlength="8">
+                                    </div>
+                                    <small class="text-muted">Minimum 8 caractères</small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Confirmer le mot de passe</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-check"></i></span>
+                                        <input type="password" name="confirmPassword" class="form-control" 
+                                               placeholder="Confirmer le mot de passe" required>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-2"></i>Modifier le mot de passe
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Permissions -->
+                <div class="card mt-3">
+                    <div class="card-header">
+                        <h4 class="card-title">
+                            <i class="fas fa-user-shield me-2"></i>Mes permissions
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Rôle</th>
+                                        <th>Niveau</th>
+                                        <th>Description</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="role : ${roles}">
+                                        <td>
+                                            <span class="badge"
+                                                  th:classappend="${role.niveauHierarchique >= 4 ? 'bg-danger' : 
+                                                                   (role.niveauHierarchique >= 3 ? 'bg-warning text-dark' : 
+                                                                   (role.niveauHierarchique >= 2 ? 'bg-info' : 'bg-secondary'))}"
+                                                  th:text="${role.codeRole}">CODE</span>
+                                        </td>
+                                        <td>
+                                            <span th:text="${role.niveauHierarchique}">1</span>
+                                            <small class="text-muted" th:switch="${role.niveauHierarchique}">
+                                                <span th:case="5">(Direction)</span>
+                                                <span th:case="4">(Management)</span>
+                                                <span th:case="3">(Responsable)</span>
+                                                <span th:case="2">(Opérationnel)</span>
+                                                <span th:case="1">(Consultation)</span>
+                                            </small>
+                                        </td>
+                                        <td th:text="${role.description ?: '-'}">Description</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

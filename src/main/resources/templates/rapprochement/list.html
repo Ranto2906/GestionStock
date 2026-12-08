@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Rapprochement 3 voies - GestionStock</title>
+    <style>
+        .match-parfait { background-color: #d4edda; }
+        .ecart-mineur { background-color: #fff3cd; }
+        .ecart-critique { background-color: #f8d7da; }
+        .tolerance-ok { color: #28a745; }
+        .tolerance-ko { color: #dc3545; }
+    </style>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Rapprochement 3 voies (BC/BR/Facture)</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Comptabilité</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Rapprochement</a></li>
+                </ul>
+            </div>
+
+            <!-- KPIs -->
+            <div class="row">
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-success bubble-shadow-small">
+                                        <i class="fa fa-check"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Match parfait</p>
+                                        <h4 class="card-title" th:text="${stats.matchParfait}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-warning bubble-shadow-small">
+                                        <i class="fa fa-exclamation"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Écarts mineurs</p>
+                                        <h4 class="card-title" th:text="${stats.ecartMineur}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-danger bubble-shadow-small">
+                                        <i class="fa fa-times"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Écarts critiques</p>
+                                        <h4 class="card-title" th:text="${stats.ecartCritique}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-primary bubble-shadow-small">
+                                        <i class="fa fa-percentage"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Taux matching</p>
+                                        <h4 class="card-title" th:text="${stats.tauxMatching + '%'}">0%</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des rapprochements -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="d-flex align-items-center">
+                                <h4 class="card-title">Rapprochements en attente de traitement</h4>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table id="tableRapprochement" class="display table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Facture</th>
+                                            <th>BC</th>
+                                            <th>BR</th>
+                                            <th>Fournisseur</th>
+                                            <th>Montant Facture</th>
+                                            <th>Montant BC</th>
+                                            <th>Écart Prix</th>
+                                            <th>Écart Qté</th>
+                                            <th>Statut</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="match : ${rapprochements}"
+                                            th:class="${match.statutMatch == 'MATCH_PARFAIT' ? 'match-parfait' : 
+                                                       (match.statutMatch == 'ECART_MINEUR' ? 'ecart-mineur' : 
+                                                       (match.statutMatch == 'ECART_CRITIQUE' ? 'ecart-critique' : ''))}">
+                                            <td>
+                                                <a th:href="@{/factures-fournisseur/{id}(id=${match.factureId})}"
+                                                   th:text="${match.numeroFacture}"></a>
+                                            </td>
+                                            <td>
+                                                <a th:href="@{/bons-commande/{id}(id=${match.bonCommandeId})}"
+                                                   th:text="${match.numeroBC}"></a>
+                                            </td>
+                                            <td>
+                                                <a th:href="@{/bons-reception/{id}(id=${match.bonReceptionId})}"
+                                                   th:text="${match.numeroBR}"></a>
+                                            </td>
+                                            <td th:text="${match.fournisseurNom}"></td>
+                                            <td th:text="${#numbers.formatDecimal(match.montantFacture, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                            <td th:text="${#numbers.formatDecimal(match.montantCommande, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                            <td th:class="${match.ecartPrixPourcentage > 2 ? 'tolerance-ko' : 'tolerance-ok'}">
+                                                <span th:text="${#numbers.formatDecimal(match.ecartPrixPourcentage, 0, 'COMMA', 2, 'POINT')} + '%'"></span>
+                                            </td>
+                                            <td th:class="${match.ecartQuantitePourcentage > 5 ? 'tolerance-ko' : 'tolerance-ok'}">
+                                                <span th:text="${#numbers.formatDecimal(match.ecartQuantitePourcentage, 0, 'COMMA', 2, 'POINT')} + '%'"></span>
+                                            </td>
+                                            <td>
+                                                <span th:class="${'badge ' + 
+                                                    (match.statutMatch == 'MATCH_PARFAIT' ? 'bg-success' : 
+                                                    (match.statutMatch == 'ECART_MINEUR' ? 'bg-warning' : 
+                                                    (match.statutMatch == 'ECART_CRITIQUE' ? 'bg-danger' : 'bg-secondary')))}"
+                                                      th:text="${match.statutMatch}"></span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a th:href="@{/rapprochement/{id}(id=${match.id})}" 
+                                                       class="btn btn-sm btn-info" title="Détails">
+                                                        <i class="fa fa-eye"></i>
+                                                    </a>
+                                                    <button th:if="${match.peutValiderManuellement}"
+                                                            type="button" class="btn btn-sm btn-success"
+                                                            th:onclick="'validerManuel(' + ${match.id} + ')'"
+                                                            title="Valider manuellement">
+                                                        <i class="fa fa-check"></i>
+                                                    </button>
+                                                    <button th:if="${match.peutRejeter}"
+                                                            type="button" class="btn btn-sm btn-danger"
+                                                            th:onclick="'rejeter(' + ${match.id} + ')'"
+                                                            title="Rejeter">
+                                                        <i class="fa fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Légende -->
+            <div class="row mt-3">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5>Tolérances configurées</h5>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Tolérance prix:</strong> 2% maximum</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Tolérance quantité:</strong> 5% maximum</p>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class="d-flex gap-3">
+                                <span class="badge bg-success">MATCH_PARFAIT</span> = Dans les tolérances
+                                <span class="badge bg-warning text-dark">ECART_MINEUR</span> = Écart &lt; 2x tolérance
+                                <span class="badge bg-danger">ECART_CRITIQUE</span> = Écart &gt; 2x tolérance (blocage auto)
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Validation Manuelle -->
+<div class="modal fade" id="modalValidation" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Validation manuelle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="matchIdValidation">
+                <div class="form-group">
+                    <label class="form-label">Justification de la validation <span class="text-danger">*</span></label>
+                    <textarea id="justificationValidation" class="form-control" rows="3" required
+                              placeholder="Expliquez pourquoi vous validez malgré l'écart..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-success" onclick="confirmerValidation()">Valider</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Rejet -->
+<div class="modal fade" id="modalRejet" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Rejet du rapprochement</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="matchIdRejet">
+                <div class="form-group">
+                    <label class="form-label">Motif du rejet <span class="text-danger">*</span></label>
+                    <textarea id="motifRejet" class="form-control" rows="3" required
+                              placeholder="Indiquez le motif du rejet..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-danger" onclick="confirmerRejet()">Rejeter</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script th:inline="none">
+    $(document).ready(function() {
+        $('#tableRapprochement').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+            },
+            order: [[8, 'asc'], [0, 'desc']],
+            pageLength: 10
+        });
+    });
+
+    function validerManuel(matchId) {
+        $('#matchIdValidation').val(matchId);
+        $('#justificationValidation').val('');
+        new bootstrap.Modal(document.getElementById('modalValidation')).show();
+    }
+
+    function confirmerValidation() {
+        const matchId = $('#matchIdValidation').val();
+        const justification = $('#justificationValidation').val();
+        
+        if (!justification.trim()) {
+            alert('La justification est obligatoire');
+            return;
+        }
+        
+        fetch('/api/rapprochement/' + matchId + '/valider', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ justification: justification })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Rapprochement validé');
+                window.location.reload();
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        });
+    }
+
+    function rejeter(matchId) {
+        $('#matchIdRejet').val(matchId);
+        $('#motifRejet').val('');
+        new bootstrap.Modal(document.getElementById('modalRejet')).show();
+    }
+
+    function confirmerRejet() {
+        const matchId = $('#matchIdRejet').val();
+        const motifRejet = $('#motifRejet').val();
+        
+        if (!motifRejet.trim()) {
+            alert('Le motif de rejet est obligatoire');
+            return;
+        }
+        
+        fetch('/api/rapprochement/' + matchId + '/rejeter', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ motifRejet: motifRejet })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Rapprochement rejeté');
+                window.location.reload();
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        });
+    }
+</script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Ajustements de Stock</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks/ajustements/nouveau}" class="btn btn-primary btn-round">
+            <i class="fas fa-plus me-2"></i>Nouvel Ajustement
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Filtres -->
+        <div class="card card-round mb-4">
+            <div class="card-header">
+                <div class="card-title">Filtres</div>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/stocks/ajustements}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Dépôt</label>
+                        <select name="depotId" class="form-select">
+                            <option value="">Tous les dépôts</option>
+                            <option th:each="depot : ${depots}" 
+                                    th:value="${depot.idDepot}" 
+                                    th:text="${depot.nom}"
+                                    th:selected="${depot.idDepot == param.depotId}">Dépôt</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Type d'ajustement</label>
+                        <select name="typeAjustement" class="form-select">
+                            <option value="">Tous les types</option>
+                            <option value="AJUSTEMENT_POSITIF" th:selected="${param.typeAjustement == 'AJUSTEMENT_POSITIF'}">Ajustement positif</option>
+                            <option value="AJUSTEMENT_NEGATIF" th:selected="${param.typeAjustement == 'AJUSTEMENT_NEGATIF'}">Ajustement négatif</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date début</label>
+                        <input type="date" name="dateDebut" class="form-control" th:value="${param.dateDebut}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date fin</label>
+                        <input type="date" name="dateFin" class="form-control" th:value="${param.dateFin}">
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-round w-100">
+                            <i class="fas fa-search me-2"></i>Filtrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card card-round card-primary">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center text-white">
+                                    <i class="fas fa-plus-circle"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Ajustements Positifs</p>
+                                    <h4 class="card-title" th:text="${ajustementsPositifs != null ? ajustementsPositifs : 0}">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-round card-danger">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center text-white">
+                                    <i class="fas fa-minus-circle"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Ajustements Négatifs</p>
+                                    <h4 class="card-title" th:text="${ajustementsNegatifs != null ? ajustementsNegatifs : 0}">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-round card-info">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center text-white">
+                                    <i class="fas fa-balance-scale"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Valeur Nette</p>
+                                    <h4 class="card-title" th:text="${#numbers.formatDecimal(valeurNette != null ? valeurNette : 0, 1, 'COMMA', 2, 'POINT')} + ' MGA'">0 MGA</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des ajustements -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-title">Historique des Ajustements</div>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="ajustementsTable">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Article</th>
+                                <th>Dépôt</th>
+                                <th>Type</th>
+                                <th>Quantité</th>
+                                <th>Valeur</th>
+                                <th>Motif</th>
+                                <th>Utilisateur</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="ajustement : ${ajustements?.content}" th:if="${ajustements != null and ajustements.content != null}">
+                                <td th:text="${ajustement.dateMouvement != null ? #temporals.format(ajustement.dateMouvement, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2024</td>
+                                <td>
+                                    <span th:if="${ajustement.article != null}" th:text="${ajustement.article.codeArticle + ' - ' + ajustement.article.designation}">Article</span>
+                                    <span th:unless="${ajustement.article != null}">-</span>
+                                </td>
+                                <td>
+                                    <span th:if="${ajustement.depot != null}" th:text="${ajustement.depot.nom}">Dépôt</span>
+                                    <span th:unless="${ajustement.depot != null}">-</span>
+                                </td>
+                                <td>
+                                    <span th:if="${ajustement.typeMouvement != null and ajustement.typeMouvement.name() == 'AJUSTEMENT_POSITIF'}" 
+                                          class="badge bg-success">
+                                        <i class="fas fa-plus me-1"></i>Positif
+                                    </span>
+                                    <span th:if="${ajustement.typeMouvement != null and ajustement.typeMouvement.name() == 'AJUSTEMENT_NEGATIF'}" 
+                                          class="badge bg-danger">
+                                        <i class="fas fa-minus me-1"></i>Négatif
+                                    </span>
+                                </td>
+                                <td>
+                                    <span th:class="${ajustement.typeMouvement != null and ajustement.typeMouvement.name() == 'AJUSTEMENT_POSITIF' ? 'text-success' : 'text-danger'}"
+                                          th:text="${(ajustement.typeMouvement != null and ajustement.typeMouvement.name() == 'AJUSTEMENT_POSITIF' ? '+' : '-') + #numbers.formatDecimal(ajustement.quantite != null ? ajustement.quantite : 0, 1, 'COMMA', 2, 'POINT')}">0</span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(ajustement.valeurMouvement != null ? ajustement.valeurMouvement : 0, 1, 'COMMA', 2, 'POINT')} + ' MGA'">0 MGA</td>
+                                <td th:text="${ajustement.origine != null ? ajustement.origine : '-'}">Motif</td>
+                                <td>
+                                    <span th:if="${ajustement.utilisateur != null}" th:text="${ajustement.utilisateur.username}">Utilisateur</span>
+                                    <span th:unless="${ajustement.utilisateur != null}">-</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${ajustements == null or ajustements.content == null or ajustements.content.empty}">
+                                <td colspan="8" class="text-center py-4">
+                                    <div class="text-muted">
+                                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                                        <p>Aucun ajustement trouvé</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div th:if="${ajustements != null and ajustements.totalPages > 1}" class="d-flex justify-content-between align-items-center mt-3">
+                    <div>
+                        <small class="text-muted" 
+                               th:text="'Affichage de ' + (ajustements.number * ajustements.size + 1) + ' à ' + ((ajustements.number + 1) * ajustements.size > ajustements.totalElements ? ajustements.totalElements : (ajustements.number + 1) * ajustements.size) + ' sur ' + ajustements.totalElements + ' résultats'">
+                        </small>
+                    </div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" th:classappend="${ajustements.first ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/stocks/ajustements(page=${ajustements.number - 1})}">Précédent</a>
+                            </li>
+                            <li class="page-item" th:each="i : ${#numbers.sequence(0, ajustements.totalPages - 1)}" 
+                                th:classappend="${i == ajustements.number ? 'active' : ''}">
+                                <a class="page-link" th:href="@{/stocks/ajustements(page=${i})}" th:text="${i + 1}">1</a>
+                            </li>
+                            <li class="page-item" th:classappend="${ajustements.last ? 'disabled' : ''}">
+                                <a class="page-link" th:href="@{/stocks/ajustements(page=${ajustements.number + 1})}">Suivant</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

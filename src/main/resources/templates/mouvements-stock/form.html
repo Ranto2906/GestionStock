@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${typeOperation == 'ENTREE' ? 'Entrée de Stock' : 'Sortie de Stock'} + ' - GestionStock'"></title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3" th:text="${typeOperation == 'ENTREE' ? 'Entrée de Stock' : 'Sortie de Stock'}"></h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home"><a th:href="@{/}"><i class="icon-home"></i></a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a th:href="@{/mouvements-stock}">Mouvements de Stock</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item" th:text="${typeOperation == 'ENTREE' ? 'Entrée' : 'Sortie'}"></li>
+                </ul>
+            </div>
+
+            <!-- Messages -->
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="fa fa-exclamation-triangle me-2"></i>
+                <span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <form th:action="@{${typeOperation == 'ENTREE' ? '/mouvements-stock/entree' : '/mouvements-stock/sortie'}}" 
+                  method="post" id="mouvementForm">
+                
+                <div class="row">
+                    <div class="col-md-8">
+                        <!-- Informations principales -->
+                        <div class="card">
+                            <div class="card-header" th:classappend="${typeOperation == 'ENTREE' ? 'bg-success text-white' : 'bg-danger text-white'}">
+                                <h4 class="card-title text-white mb-0">
+                                    <i th:class="${typeOperation == 'ENTREE' ? 'fa fa-arrow-down' : 'fa fa-arrow-up'}"></i>
+                                    <span th:text="${typeOperation == 'ENTREE' ? 'Ajouter au stock' : 'Retirer du stock'}"></span>
+                                </h4>
+                            </div>
+                            <div class="card-body">
+                                <!-- Article avec recherche -->
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Article <span class="text-danger">*</span></label>
+                                    <div class="article-search-container">
+                                        <input type="hidden" name="articleId" id="articleId" required>
+                                        <input type="text" class="form-control form-control-lg" id="articleSearch" 
+                                               placeholder="Rechercher un article par code ou désignation..." 
+                                               autocomplete="off" required>
+                                        <div class="article-suggestions" id="articleSuggestions"></div>
+                                    </div>
+                                    <div id="articleInfo" class="mt-2 d-none">
+                                        <div class="alert alert-info py-2">
+                                            <strong>Article sélectionné:</strong> <span id="articleLabel"></span>
+                                            <br><small>Stock actuel: <span id="stockActuel" class="fw-bold">-</span></small>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Dépôt <span class="text-danger">*</span></label>
+                                            <select name="depotId" id="depotId" class="form-select form-select-lg" required onchange="loadEmplacements()">
+                                                <option value="">-- Sélectionner un dépôt --</option>
+                                                <option th:each="depot : ${depots}" 
+                                                        th:value="${depot.idDepot}" 
+                                                        th:text="${depot.nom}"></option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Emplacement <span class="text-danger">*</span></label>
+                                            <select name="emplacementId" id="emplacementId" class="form-select form-select-lg" required>
+                                                <option value="">-- Sélectionner d'abord un dépôt --</option>
+                                                <option th:each="emp : ${emplacements}" 
+                                                        th:value="${emp.idEmplacement}" 
+                                                        th:text="${emp.codeEmplacement + ' (' + emp.zone + ')'}"
+                                                        th:data-depot="${emp.depot.idDepot}"></option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Quantité <span class="text-danger">*</span></label>
+                                            <input type="number" name="quantite" id="quantite" 
+                                                   class="form-control form-control-lg text-center"
+                                                   min="0.01" step="0.01" value="1" required>
+                                        </div>
+                                    </div>
+                                    <th:block th:if="${typeOperation == 'ENTREE'}">
+                                        <div class="col-md-4">
+                                            <div class="form-group mb-3">
+                                                <label class="form-label">Coût Unitaire (MGA)</label>
+                                                <input type="number" name="coutUnitaire" 
+                                                       class="form-control form-control-lg"
+                                                       min="0" step="0.01" placeholder="0.00">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-group mb-3">
+                                                <label class="form-label">Numéro de Lot</label>
+                                                <input type="text" name="numeroLot" 
+                                                       class="form-control form-control-lg"
+                                                       placeholder="Auto-généré si vide">
+                                            </div>
+                                        </div>
+                                    </th:block>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Type de mouvement</label>
+                                            <select name="typeMouvement" class="form-select">
+                                                <th:block th:if="${typeOperation == 'ENTREE'}">
+                                                    <option value="RECEPTION">Réception</option>
+                                                    <option value="ACHAT">Achat</option>
+                                                    <option value="RETOUR">Retour client</option>
+                                                    <option value="TRANSFERT_ENTRANT">Transfert entrant</option>
+                                                    <option value="AJUSTEMENT_POSITIF">Ajustement positif</option>
+                                                    <option value="INVENTAIRE">Inventaire</option>
+                                                </th:block>
+                                                <th:block th:if="${typeOperation == 'SORTIE'}">
+                                                    <option value="CONSOMMATION">Consommation</option>
+                                                    <option value="VENTE">Vente</option>
+                                                    <option value="TRANSFERT_SORTANT">Transfert sortant</option>
+                                                    <option value="PERTE">Perte/Casse</option>
+                                                    <option value="AJUSTEMENT_NEGATIF">Ajustement négatif</option>
+                                                    <option value="PERIME">Périmé</option>
+                                                </th:block>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Référence document</label>
+                                            <input type="text" name="referenceDocument" 
+                                                   class="form-control"
+                                                   placeholder="Auto-généré si vide (ex: BL-123, BC-456)">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Commentaire</label>
+                                    <textarea name="commentaire" class="form-control" rows="2"
+                                              placeholder="Ajouter une note ou un commentaire..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <!-- Résumé -->
+                        <div class="card">
+                            <div class="card-header">
+                                <h4 class="card-title">Résumé</h4>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <strong>Article:</strong>
+                                    <p id="summaryArticle" class="text-muted">Non sélectionné</p>
+                                </div>
+                                <div class="mb-3">
+                                    <strong>Quantité:</strong>
+                                    <p id="summaryQuantite" class="text-muted">-</p>
+                                </div>
+                                <div class="mb-3" th:if="${typeOperation == 'ENTREE'}">
+                                    <strong>Valeur estimée:</strong>
+                                    <p id="summaryValeur" class="text-muted">-</p>
+                                </div>
+                                <hr>
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-lg" 
+                                            th:classappend="${typeOperation == 'ENTREE' ? 'btn-success' : 'btn-danger'}">
+                                        <i th:class="${typeOperation == 'ENTREE' ? 'fa fa-plus-circle' : 'fa fa-minus-circle'}"></i>
+                                        <span th:text="${typeOperation == 'ENTREE' ? 'Enregistrer l\'entrée' : 'Enregistrer la sortie'}"></span>
+                                    </button>
+                                    <a th:href="@{/mouvements-stock}" class="btn btn-secondary">
+                                        <i class="fa fa-arrow-left"></i> Annuler
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="extraJs">
+<style>
+    .article-search-container {
+        position: relative;
+    }
+    .article-suggestions {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: white;
+        border: 1px solid #ddd;
+        border-top: none;
+        border-radius: 0 0 4px 4px;
+        max-height: 300px;
+        overflow-y: auto;
+        z-index: 1000;
+        display: none;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    .article-suggestions.show {
+        display: block;
+    }
+    .article-suggestion-item {
+        padding: 12px 15px;
+        cursor: pointer;
+        border-bottom: 1px solid #eee;
+    }
+    .article-suggestion-item:hover {
+        background-color: #f8f9fa;
+    }
+    .article-suggestion-item .code {
+        font-weight: bold;
+        color: #333;
+    }
+    .article-suggestion-item .designation {
+        color: #666;
+    }
+    #articleSearch.has-value {
+        border-color: #28a745;
+        background-color: #f8fff8;
+    }
+</style>
+<script th:inline="javascript">
+    const emplacements = /*[[${emplacements}]]*/ [];
+    let searchTimeout = null;
+    let selectedArticle = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        initArticleSearch();
+        initFormListeners();
+    });
+
+    function initArticleSearch() {
+        const input = document.getElementById('articleSearch');
+        const suggestions = document.getElementById('articleSuggestions');
+        const hiddenInput = document.getElementById('articleId');
+
+        input.addEventListener('input', function() {
+            const query = this.value.trim();
+            
+            if (searchTimeout) clearTimeout(searchTimeout);
+            
+            if (hiddenInput.value && this.value !== selectedArticle?.label) {
+                hiddenInput.value = '';
+                selectedArticle = null;
+                this.classList.remove('has-value');
+                document.getElementById('articleInfo').classList.add('d-none');
+            }
+            
+            if (query.length < 1) {
+                suggestions.classList.remove('show');
+                return;
+            }
+            
+            searchTimeout = setTimeout(function() {
+                fetch('/api/articles/search?q=' + encodeURIComponent(query) + '&limit=15')
+                    .then(r => r.json())
+                    .then(articles => {
+                        suggestions.innerHTML = '';
+                        
+                        if (articles.length === 0) {
+                            suggestions.innerHTML = '<div class="article-suggestion-item text-muted">Aucun article trouvé</div>';
+                        } else {
+                            articles.forEach(function(article) {
+                                const item = document.createElement('div');
+                                item.className = 'article-suggestion-item';
+                                item.innerHTML = 
+                                    '<div class="code">' + article.code + '</div>' +
+                                    '<div class="designation">' + article.designation + '</div>' +
+                                    '<small class="text-muted">Unité: ' + (article.uniteStock || '-') + '</small>';
+                                
+                                item.addEventListener('click', function() {
+                                    selectArticle(article);
+                                });
+                                
+                                suggestions.appendChild(item);
+                            });
+                        }
+                        
+                        suggestions.classList.add('show');
+                    })
+                    .catch(err => console.error('Erreur recherche:', err));
+            }, 300);
+        });
+
+        input.addEventListener('blur', function() {
+            setTimeout(() => suggestions.classList.remove('show'), 200);
+        });
+
+        input.addEventListener('focus', function() {
+            if (this.value.length >= 1 && !hiddenInput.value) {
+                this.dispatchEvent(new Event('input'));
+            }
+        });
+    }
+
+    function selectArticle(article) {
+        const input = document.getElementById('articleSearch');
+        const hiddenInput = document.getElementById('articleId');
+        const suggestions = document.getElementById('articleSuggestions');
+        
+        const label = article.code + ' - ' + article.designation;
+        input.value = label;
+        hiddenInput.value = article.id;
+        input.classList.add('has-value');
+        suggestions.classList.remove('show');
+        
+        selectedArticle = { ...article, label: label };
+        
+        // Afficher les infos
+        document.getElementById('articleInfo').classList.remove('d-none');
+        document.getElementById('articleLabel').textContent = label;
+        
+        // Charger le stock
+        fetch('/api/articles/' + article.id + '/stock')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('stockActuel').textContent = 
+                    data.quantite + ' ' + (article.uniteStock || '');
+            })
+            .catch(() => {
+                document.getElementById('stockActuel').textContent = '0 ' + (article.uniteStock || '');
+            });
+        
+        updateSummary();
+    }
+
+    function loadEmplacements() {
+        const depotId = document.getElementById('depotId').value;
+        const select = document.getElementById('emplacementId');
+        
+        select.innerHTML = '<option value="">-- Sélectionner --</option>';
+        
+        if (!depotId) return;
+        
+        emplacements.forEach(function(emp) {
+            if (emp.depot && emp.depot.idDepot == depotId) {
+                const option = document.createElement('option');
+                option.value = emp.idEmplacement;
+                option.textContent = emp.codeEmplacement + ' (' + (emp.zone || 'Sans zone') + ')';
+                select.appendChild(option);
+            }
+        });
+    }
+
+    function initFormListeners() {
+        document.getElementById('quantite').addEventListener('input', updateSummary);
+        const coutInput = document.querySelector('input[name="coutUnitaire"]');
+        if (coutInput) {
+            coutInput.addEventListener('input', updateSummary);
+        }
+    }
+
+    function updateSummary() {
+        const quantite = parseFloat(document.getElementById('quantite').value) || 0;
+        const coutInput = document.querySelector('input[name="coutUnitaire"]');
+        const cout = coutInput ? (parseFloat(coutInput.value) || 0) : 0;
+        
+        document.getElementById('summaryArticle').textContent = 
+            selectedArticle ? selectedArticle.label : 'Non sélectionné';
+        document.getElementById('summaryQuantite').textContent = 
+            quantite + ' ' + (selectedArticle?.uniteStock || '');
+        
+        const valeurEl = document.getElementById('summaryValeur');
+        if (valeurEl) {
+            valeurEl.textContent = (quantite * cout).toLocaleString('fr-FR') + ' MGA';
+        }
+    }
+</script>
+</th:block>
+</body>
+</html>

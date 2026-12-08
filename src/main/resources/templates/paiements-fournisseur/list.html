@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Paiements Fournisseur - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Paiements Fournisseur</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home"><a th:href="@{/}"><i class="icon-home"></i></a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item">Paiements Fournisseur</li>
+                </ul>
+            </div>
+
+            <!-- Messages -->
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <!-- Statistiques -->
+            <div class="row mb-4">
+                <div class="col-sm-6 col-md-4">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-primary bubble-shadow-small">
+                                        <i class="fas fa-money-check-alt"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Total Paiements</p>
+                                        <h4 class="card-title" th:text="${stats.total}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-success bubble-shadow-small">
+                                        <i class="fas fa-coins"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Montant Total</p>
+                                        <h4 class="card-title" th:text="${#numbers.formatDecimal(stats.montantTotal ?: 0, 0, 'COMMA', 0, 'POINT')} + ' MGA'">0 MGA</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-info bubble-shadow-small">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3 ms-sm-0">
+                                    <div class="numbers">
+                                        <p class="card-category">Ce mois</p>
+                                        <h4 class="card-title" th:text="${stats.paiementsMois}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtres -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form th:action="@{/paiements-fournisseur}" method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Caisse</label>
+                            <select name="caisseId" class="form-select">
+                                <option value="">Toutes</option>
+                                <option th:each="c : ${caisses}" th:value="${c.idCaisse}" th:text="${c.libelle}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Mode</label>
+                            <select name="modePaiement" class="form-select">
+                                <option value="">Tous</option>
+                                <option value="ESPECES">Espèces</option>
+                                <option value="CHEQUE">Chèque</option>
+                                <option value="VIREMENT">Virement</option>
+                                <option value="MOBILE_MONEY">Mobile Money</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Date début</label>
+                            <input type="date" name="dateDebut" class="form-control">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Date fin</label>
+                            <input type="date" name="dateFin" class="form-control">
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary me-2">
+                                <i class="fa fa-search"></i> Filtrer
+                            </button>
+                            <a th:href="@{/paiements-fournisseur}" class="btn btn-secondary">
+                                <i class="fa fa-times"></i> Reset
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Liste des paiements -->
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">Liste des paiements</h4>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover" id="tablePaiements">
+                            <thead>
+                                <tr>
+                                    <th>N° Paiement</th>
+                                    <th>Date</th>
+                                    <th>Facture</th>
+                                    <th>Fournisseur</th>
+                                    <th>Mode</th>
+                                    <th>Caisse</th>
+                                    <th class="text-end">Montant</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="p : ${paiements}">
+                                    <td>
+                                        <a th:href="@{/paiements-fournisseur/{id}(id=${p.idPaiementFournisseur})}" 
+                                           th:text="${p.numeroPaiement}" class="fw-bold"></a>
+                                    </td>
+                                    <td th:text="${#temporals.format(p.datePaiement, 'dd/MM/yyyy')}"></td>
+                                    <td>
+                                        <a th:if="${p.factureFournisseur}" 
+                                           th:href="@{/factures-fournisseur/{id}(id=${p.factureFournisseur.idFactureFournisseur})}"
+                                           th:text="${p.factureFournisseur.numeroFacture}"></a>
+                                    </td>
+                                    <td th:text="${p.factureFournisseur?.fournisseur?.raisonSociale}"></td>
+                                    <td>
+                                        <span th:class="'badge ' + 
+                                            (${p.modePaiement == 'ESPECES'} ? 'bg-success' : 
+                                            (${p.modePaiement == 'CHEQUE'} ? 'bg-info' : 
+                                            (${p.modePaiement == 'VIREMENT'} ? 'bg-primary' : 'bg-secondary')))"
+                                              th:text="${p.modePaiement}"></span>
+                                    </td>
+                                    <td th:text="${p.caisse?.libelle}"></td>
+                                    <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(p.montant ?: 0, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                    <td>
+                                        <a th:href="@{/paiements-fournisseur/{id}(id=${p.idPaiementFournisseur})}" 
+                                           class="btn btn-sm btn-info" title="Voir détails">
+                                            <i class="fa fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${paiements == null or paiements.empty}">
+                                    <td colspan="8" class="text-center text-muted py-4">
+                                        <i class="fa fa-inbox fa-3x mb-3"></i>
+                                        <p>Aucun paiement trouvé</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

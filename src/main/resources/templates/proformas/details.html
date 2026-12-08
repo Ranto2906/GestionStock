@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détails Proforma - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Détails du Proforma</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a th:href="@{/consultations-proforma}">Consultations</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item">
+                        <a th:href="@{/consultations-proforma/{id}(id=${consultation.idConsultation})}"
+                           th:text="${consultation.numeroConsultation}"></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><span th:text="${proforma.referenceInterne}"></span></li>
+                </ul>
+            </div>
+
+            <!-- Messages flash -->
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div class="row">
+                <!-- Informations principales -->
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="d-flex align-items-center">
+                                <h4 class="card-title">
+                                    Proforma <span th:text="${proforma.referenceInterne}">PF-XXX</span>
+                                </h4>
+                                <div class="ms-auto">
+                                    <span th:if="${proforma.estMoinsDisant}" class="badge bg-success me-2">
+                                        <i class="fa fa-trophy"></i> Moins-disant
+                                    </span>
+                                    <span th:if="${proforma.statut == 'RECU'}" class="badge bg-info">Reçu</span>
+                                    <span th:if="${proforma.statut == 'SELECTIONNE'}" class="badge bg-success">Sélectionné</span>
+                                    <span th:if="${proforma.statut == 'REJETE'}" class="badge bg-danger">Rejeté</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- Infos fournisseur -->
+                                <div class="col-md-6">
+                                    <h6 class="fw-bold text-primary mb-3">
+                                        <i class="fa fa-building me-2"></i>Fournisseur
+                                    </h6>
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td class="text-muted" style="width: 40%;">Raison sociale</td>
+                                            <td><strong th:text="${proforma.fournisseur.raisonSociale}">Fournisseur</strong></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Code</td>
+                                            <td th:text="${proforma.fournisseur.codeFournisseur}">CODE</td>
+                                        </tr>
+                                        <tr th:if="${proforma.fournisseur.contactNom != null}">
+                                            <td class="text-muted">Contact</td>
+                                            <td th:text="${proforma.fournisseur.contactNom}">Contact</td>
+                                        </tr>
+                                        <tr th:if="${proforma.fournisseur.contactEmail != null}">
+                                            <td class="text-muted">Email</td>
+                                            <td>
+                                                <a th:href="'mailto:' + ${proforma.fournisseur.contactEmail}" 
+                                                   th:text="${proforma.fournisseur.contactEmail}">email</a>
+                                            </td>
+                                        </tr>
+                                        <tr th:if="${proforma.fournisseur.contactTelephone != null}">
+                                            <td class="text-muted">Téléphone</td>
+                                            <td th:text="${proforma.fournisseur.contactTelephone}">Tel</td>
+                                        </tr>
+                                    </table>
+                                </div>
+
+                                <!-- Infos proforma -->
+                                <div class="col-md-6">
+                                    <h6 class="fw-bold text-primary mb-3">
+                                        <i class="fa fa-file-invoice me-2"></i>Informations Proforma
+                                    </h6>
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td class="text-muted" style="width: 40%;">N° Proforma</td>
+                                            <td th:text="${proforma.numeroProforma}">PF-XXX</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Référence interne</td>
+                                            <td th:text="${proforma.referenceInterne}">REF-XXX</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Date proforma</td>
+                                            <td th:text="${proforma.dateProforma != null} ? ${#temporals.format(proforma.dateProforma, 'dd/MM/yyyy')} : '-'">--</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Date validité</td>
+                                            <td>
+                                                <span th:text="${proforma.dateValidite != null} ? ${#temporals.format(proforma.dateValidite, 'dd/MM/yyyy')} : '-'">--</span>
+                                                <span th:if="${proforma.dateValidite != null && proforma.dateValidite.isBefore(T(java.time.LocalDate).now())}" 
+                                                      class="badge bg-danger ms-2">Expirée</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Délai livraison</td>
+                                            <td><span th:text="${proforma.delaiLivraisonJours}">0</span> jours</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="text-muted">Conditions paiement</td>
+                                            <td th:text="${proforma.conditionsPaiement} ?: '-'">-</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+
+                            <!-- Montants -->
+                            <h6 class="fw-bold text-primary mb-3">
+                                <i class="fa fa-calculator me-2"></i>Montants
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <p class="text-muted mb-1">Montant HT</p>
+                                            <h4 th:text="${proforma.montantHt != null} ? ${#numbers.formatDecimal(proforma.montantHt, 0, 'COMMA', 2, 'POINT')} + ' ' + ${proforma.devise} : '-'">0 MGA</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-light">
+                                        <div class="card-body text-center">
+                                            <p class="text-muted mb-1">Montant TVA</p>
+                                            <h4 th:text="${proforma.montantTva != null} ? ${#numbers.formatDecimal(proforma.montantTva, 0, 'COMMA', 2, 'POINT')} + ' ' + ${proforma.devise} : '-'">0 MGA</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card bg-primary text-white">
+                                        <div class="card-body text-center">
+                                            <p class="mb-1">Montant TTC</p>
+                                            <h4 class="text-white" th:text="${proforma.montantTtc != null} ? ${#numbers.formatDecimal(proforma.montantTtc, 0, 'COMMA', 2, 'POINT')} + ' ' + ${proforma.devise} : '-'">0 MGA</h4>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Commentaire -->
+                            <div th:if="${proforma.commentaire != null && proforma.commentaire != ''}" class="mt-4">
+                                <h6 class="fw-bold text-primary mb-3">
+                                    <i class="fa fa-comment me-2"></i>Commentaire
+                                </h6>
+                                <div class="alert alert-secondary">
+                                    <p class="mb-0" th:text="${proforma.commentaire}"></p>
+                                </div>
+                            </div>
+
+                            <!-- Motif sélection/rejet -->
+                            <div th:if="${proforma.motifSelection != null && proforma.motifSelection != ''}" class="mt-4">
+                                <h6 class="fw-bold text-success mb-3">
+                                    <i class="fa fa-check-circle me-2"></i>Motif de sélection
+                                </h6>
+                                <div class="alert alert-success">
+                                    <p class="mb-0" th:text="${proforma.motifSelection}"></p>
+                                </div>
+                            </div>
+                            <div th:if="${proforma.motifRejet != null && proforma.motifRejet != ''}" class="mt-4">
+                                <h6 class="fw-bold text-danger mb-3">
+                                    <i class="fa fa-times-circle me-2"></i>Motif de rejet
+                                </h6>
+                                <div class="alert alert-danger">
+                                    <p class="mb-0" th:text="${proforma.motifRejet}"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="col-md-4">
+                    <!-- Actions -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Actions</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <!-- Sélectionner -->
+                                <form th:if="${consultation.statut == 'CLOTUREE' && proforma.statut == 'RECU'}"
+                                      th:action="@{/consultations-proforma/{cid}/proformas/{pid}/selectionner(cid=${consultation.idConsultation}, pid=${proforma.idProforma})}"
+                                      method="post"
+                                      th:data-fournisseur="${proforma.fournisseur.raisonSociale}"
+                                      th:data-moins-disant="${proforma.estMoinsDisant}"
+                                      onsubmit="return confirmerSelection(this)"
+                                      sec:authorize="hasAnyRole('RESP_ACHAT', 'ADMIN')">
+                                    <input type="hidden" name="motifSelection" th:value="${proforma.estMoinsDisant} ? 'Moins-disant' : ''"/>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fa fa-check"></i> Sélectionner ce proforma
+                                    </button>
+                                </form>
+                                
+                                <!-- Retour liste proformas -->
+                                <a th:href="@{/consultations-proforma/{id}/proformas(id=${consultation.idConsultation})}" 
+                                   class="btn btn-outline-primary">
+                                    <i class="fa fa-list"></i> Liste des proformas
+                                </a>
+                                
+                                <!-- Retour consultation -->
+                                <a th:href="@{/consultations-proforma/{id}(id=${consultation.idConsultation})}" 
+                                   class="btn btn-secondary">
+                                    <i class="fa fa-arrow-left"></i> Retour consultation
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Classement -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h4 class="card-title">Classement</h4>
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="display-4 mb-2">
+                                <span th:if="${proforma.rangPrix == 1}" class="text-success">
+                                    <i class="fa fa-trophy"></i> 1<sup>er</sup>
+                                </span>
+                                <span th:if="${proforma.rangPrix == 2}" class="text-warning">
+                                    2<sup>ème</sup>
+                                </span>
+                                <span th:if="${proforma.rangPrix != null && proforma.rangPrix > 2}" class="text-secondary">
+                                    <span th:text="${proforma.rangPrix}">3</span><sup>ème</sup>
+                                </span>
+                                <span th:if="${proforma.rangPrix == null}" class="text-muted">-</span>
+                            </div>
+                            <p class="text-muted mb-0" th:if="${proforma.estMoinsDisant}">
+                                <i class="fa fa-star text-warning"></i> Moins-disant
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Saisi par -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h4 class="card-title">Enregistré par</h4>
+                        </div>
+                        <div class="card-body">
+                            <div th:if="${proforma.saisiPar != null}">
+                                <p class="mb-1">
+                                    <i class="fa fa-user me-2"></i>
+                                    <span th:text="${proforma.saisiPar.username}">Utilisateur</span>
+                                </p>
+                                <p class="mb-0 text-muted small">
+                                    <i class="fa fa-clock me-2"></i>
+                                    <span th:text="${proforma.createdAt != null} ? ${#temporals.format(proforma.createdAt, 'dd/MM/yyyy HH:mm')} : '-'">--</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Consultation -->
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h4 class="card-title">Consultation</h4>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-borderless table-sm">
+                                <tr>
+                                    <td class="text-muted">N°</td>
+                                    <td>
+                                        <a th:href="@{/consultations-proforma/{id}(id=${consultation.idConsultation})}"
+                                           th:text="${consultation.numeroConsultation}"></a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Objet</td>
+                                    <td th:text="${consultation.objet}"></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Statut</td>
+                                    <td>
+                                        <span th:if="${consultation.statut == 'EN_COURS'}" class="badge bg-primary">En cours</span>
+                                        <span th:if="${consultation.statut == 'CLOTUREE'}" class="badge bg-info">Clôturée</span>
+                                        <span th:if="${consultation.statut == 'VALIDEE'}" class="badge bg-success">Validée</span>
+                                        <span th:if="${consultation.statut == 'ANNULEE'}" class="badge bg-danger">Annulée</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div layout:fragment="extraJs">
+<script th:inline="none">
+    function confirmerSelection(form) {
+        var fournisseur = form.getAttribute('data-fournisseur');
+        var estMoinsDisant = form.getAttribute('data-moins-disant') === 'true';
+        
+        if (!estMoinsDisant) {
+            var motif = prompt('Ce fournisseur n\'est pas le moins-disant.\n\nVeuillez justifier votre choix :');
+            if (!motif || motif.trim() === '') {
+                alert('Une justification est requise pour sélectionner un fournisseur qui n\'est pas le moins-disant.');
+                return false;
+            }
+            form.querySelector('input[name="motifSelection"]').value = motif;
+            return true;
+        }
+        
+        return confirm('Voulez-vous sélectionner le fournisseur "' + fournisseur + '" ?');
+    }
+</script>
+</div>
+
+</body>
+</html>

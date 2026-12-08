@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${famille?.idFamilleArticle != null} ? 'Modifier Famille' : 'Nouvelle Famille'">Famille d'Articles</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i></a></li>
+                <li class="breadcrumb-item"><a th:href="@{/familles-articles}">Familles d'Articles</a></li>
+                <li class="breadcrumb-item active" th:text="${famille?.idFamilleArticle != null} ? 'Modifier' : 'Nouvelle'">Nouvelle</li>
+            </ol>
+        </nav>
+
+        <div class="card card-round">
+            <div class="card-header">
+                <h4 class="card-title" th:text="${famille?.idFamilleArticle != null} ? 'Modifier la famille' : 'Créer une nouvelle famille'">Formulaire Famille</h4>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/familles-articles}" th:object="${famille}" method="post">
+                    <input type="hidden" th:field="*{idFamilleArticle}" th:if="${famille?.idFamilleArticle != null}">
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="code" class="form-label">Code <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="code" th:field="*{code}" 
+                                       th:classappend="${#fields.hasErrors('code')} ? 'is-invalid' : ''" 
+                                       required placeholder="Ex: FAM001">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">Erreur</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="nom" class="form-label">Nom <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="nom" th:field="*{nom}" 
+                                       th:classappend="${#fields.hasErrors('nom')} ? 'is-invalid' : ''" 
+                                       required placeholder="Nom de la famille">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}">Erreur</div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="methodeValorisation" class="form-label">Méthode de Valorisation</label>
+                                <select class="form-select" id="methodeValorisation" th:field="*{methodeValorisation}">
+                                    <option value="">Sélectionner</option>
+                                    <option value="FIFO">FIFO (Premier Entré, Premier Sorti)</option>
+                                    <option value="LIFO">LIFO (Dernier Entré, Premier Sorti)</option>
+                                    <option value="CMP">CMP (Coût Moyen Pondéré)</option>
+                                    <option value="PRIX_STANDARD">Prix Standard</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="form-check form-switch mt-4">
+                                    <input class="form-check-input" type="checkbox" id="tracabiliteLotObligatoire" 
+                                           th:field="*{tracabiliteLotObligatoire}">
+                                    <label class="form-check-label" for="tracabiliteLotObligatoire">
+                                        Traçabilité par lot obligatoire
+                                    </label>
+                                </div>
+                                <small class="text-muted">
+                                    Si activé, chaque mouvement de stock devra spécifier un numéro de lot
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-between">
+                        <a th:href="@{/familles-articles}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Retour
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>
+                            <span th:text="${famille?.idFamilleArticle != null} ? 'Modifier' : 'Créer'">Créer</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

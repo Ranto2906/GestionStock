@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erreur - Gestion Stock</title>
+    
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/assets/css/kaiadmin.min.css">
+
+    <style>
+        body {
+            background: #f5f7fb;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .error-card {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        .error-code {
+            font-size: 120px;
+            font-weight: 700;
+            color: #1572B8;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="card error-card">
+        <div class="card-body p-5">
+            <div class="error-code" th:text="${status ?: '500'}">500</div>
+            <h3 class="mt-3 mb-2" th:text="${error ?: 'Erreur serveur'}">Erreur</h3>
+            <p class="text-muted" th:text="${message ?: 'Une erreur inattendue est survenue.'}">
+                Une erreur inattendue est survenue.
+            </p>
+            
+            <div class="mt-4">
+                <a href="javascript:history.back()" class="btn btn-secondary me-2">
+                    <i class="fas fa-arrow-left me-2"></i>Retour
+                </a>
+                <a th:href="@{/}" class="btn btn-primary">
+                    <i class="fas fa-home me-2"></i>Accueil
+                </a>
+            </div>
+
+            <!-- Stack trace for development -->
+            <div class="mt-4 text-start" th:if="${trace != null and #strings.length(trace) > 0}">
+                <details>
+                    <summary class="text-muted cursor-pointer">Détails techniques</summary>
+                    <pre class="mt-2 p-3 bg-light rounded small" style="max-height: 200px; overflow: auto;"
+                         th:text="${trace}">Stack trace</pre>
+                </details>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

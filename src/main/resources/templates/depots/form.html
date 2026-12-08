@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${depot?.idDepot != null ? 'Modifier Dépôt' : 'Nouveau Dépôt'}">Dépôt</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a th:href="@{/}">Accueil</a></li>
+                <li class="breadcrumb-item"><a th:href="@{/depots}">Dépôts</a></li>
+                <li class="breadcrumb-item active" th:text="${depot?.idDepot != null ? 'Modifier' : 'Nouveau'}">Nouveau</li>
+            </ol>
+        </nav>
+
+        <form th:action="${depot?.idDepot != null ? '/depots/' + depot.idDepot : '/depots'}" 
+              th:object="${depot}" method="post" class="needs-validation" novalidate>
+            
+            <input type="hidden" th:if="${depot?.idDepot != null}" th:field="*{idDepot}">
+
+            <div class="row">
+                <div class="col-lg-8">
+                    <!-- Informations Générales -->
+                    <div class="card card-round mb-4">
+                        <div class="card-header">
+                            <div class="card-title">Informations Générales</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Code Dépôt <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{code}" 
+                                           th:classappend="${#fields.hasErrors('code')} ? 'is-invalid' : ''" 
+                                           required placeholder="Ex: DEP001">
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('code')}" th:errors="*{code}">Erreur</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Nom du Dépôt <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{nom}" 
+                                           th:classappend="${#fields.hasErrors('nom')} ? 'is-invalid' : ''" 
+                                           required placeholder="Nom du dépôt">
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('nom')}" th:errors="*{nom}">Erreur</div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Type de Dépôt</label>
+                                    <select class="form-select" th:field="*{typeDepot}">
+                                        <option value="">Sélectionner...</option>
+                                        <option value="PRINCIPAL">Principal</option>
+                                        <option value="SECONDAIRE">Secondaire</option>
+                                        <option value="TRANSIT">Transit</option>
+                                        <option value="QUARANTAINE">Quarantaine</option>
+                                        <option value="DEFECTUEUX">Défectueux</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Site</label>
+                                    <select class="form-select" th:field="*{site}">
+                                        <option value="">Sélectionner un site...</option>
+                                        <option th:each="s : ${sites}" th:value="${s.idSite}" th:text="${s.nom}">Site</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Responsable</label>
+                                    <select class="form-select" th:field="*{responsable}">
+                                        <option value="">Sélectionner un responsable...</option>
+                                        <option th:each="u : ${utilisateurs}" th:value="${u.idUtilisateur}" th:text="${u.username}">Utilisateur</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Capacité Maximale</label>
+                                    <input type="number" class="form-control" th:field="*{capaciteMax}" 
+                                           min="0" step="0.01" placeholder="Capacité maximale">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <!-- Actions -->
+                    <div class="card card-round">
+                        <div class="card-header">
+                            <div class="card-title">Actions</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-round">
+                                    <i class="fas fa-save me-2"></i>
+                                    <span th:text="${depot?.idDepot != null ? 'Mettre à jour' : 'Enregistrer'}">Enregistrer</span>
+                                </button>
+                                <a th:href="@{/depots}" class="btn btn-secondary btn-round">
+                                    <i class="fas fa-times me-2"></i>Annuler
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </section>
+</body>
+</html>

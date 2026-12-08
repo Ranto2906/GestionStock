@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Trésorerie - Caisses</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Page Actions -->
+        <div class="d-flex justify-content-end mb-3">
+            <a th:href="@{/tresorerie/caisses/new}" class="btn btn-primary btn-round">
+                <i class="fas fa-plus me-2"></i>Nouvelle Caisse
+            </a>
+        </div>
+
+        <!-- Caisses Cards -->
+        <div class="row">
+            <div class="col-lg-4 col-md-6 mb-4" th:each="caisse : ${caisses}">
+                <div class="card card-round h-100">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title" th:text="${caisse.nomCaisse}">Caisse Principale</div>
+                            <span th:class="'badge ' + (${caisse.ouverte} ? 'badge-success' : 'badge-secondary')"
+                                  th:text="${caisse.ouverte} ? 'Ouverte' : 'Fermée'">Ouverte</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-4">
+                            <i th:class="'fas fa-3x mb-3 ' + (${caisse.typeCaisse == 'PHYSIQUE'} ? 'fa-cash-register text-success' : 'fa-university text-info')"></i>
+                            <h3 class="mb-0" th:text="${#numbers.formatDecimal(caisse.soldeActuel ?: 0, 1, 2)} + ' MGA'">0.00 MGA</h3>
+                            <small class="text-muted">Solde actuel</small>
+                        </div>
+
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <small class="text-muted d-block">Entrées du jour</small>
+                                <span class="text-success fw-bold" 
+                                      th:text="'+' + ${#numbers.formatDecimal(caisse.entreesJour ?: 0, 1, 2)}">+0.00</span>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted d-block">Sorties du jour</small>
+                                <span class="text-danger fw-bold" 
+                                      th:text="'-' + ${#numbers.formatDecimal(caisse.sortiesJour ?: 0, 1, 2)}">-0.00</span>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between small">
+                            <span class="text-muted">Type:</span>
+                            <span th:text="${caisse.typeCaisse}">PHYSIQUE</span>
+                        </div>
+                        <div class="d-flex justify-content-between small" th:if="${caisse.site != null}">
+                            <span class="text-muted">Site:</span>
+                            <span th:text="${caisse.site.nomSite}">Site Principal</span>
+                        </div>
+                        <div class="d-flex justify-content-between small" th:if="${caisse.responsable != null}">
+                            <span class="text-muted">Responsable:</span>
+                            <span th:text="${caisse.responsable.nom}">Jean Dupont</span>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="d-flex justify-content-between">
+                            <a th:href="@{/tresorerie/caisses/{id}(id=${caisse.idCaisse})}" class="btn btn-sm btn-info">
+                                <i class="fas fa-eye me-1"></i>Détails
+                            </a>
+                            <a th:href="@{/tresorerie/mouvements/new?caisse={id}(id=${caisse.idCaisse})}" 
+                               class="btn btn-sm btn-success" th:if="${caisse.ouverte}">
+                                <i class="fas fa-exchange-alt me-1"></i>Mouvement
+                            </a>
+                            <button type="button" th:class="'btn btn-sm ' + (${caisse.ouverte} ? 'btn-warning' : 'btn-primary')"
+                                    th:data-id="${caisse.idCaisse}"
+                                    th:data-action="${caisse.ouverte} ? 'fermer' : 'ouvrir'"
+                                    th:text="${caisse.ouverte} ? 'Fermer' : 'Ouvrir'"
+                                    class="btn-toggle">Ouvrir</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div class="col-12" th:if="${caisses == null or caisses.empty}">
+                <div class="card card-round">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-cash-register fa-4x text-muted mb-4"></i>
+                        <h4 class="text-muted">Aucune caisse configurée</h4>
+                        <p class="text-muted">Commencez par créer votre première caisse.</p>
+                        <a th:href="@{/tresorerie/caisses/new}" class="btn btn-primary btn-round">
+                            <i class="fas fa-plus me-2"></i>Créer une caisse
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Totaux -->
+        <div class="row mt-4" th:if="${caisses != null and !caisses.empty}">
+            <div class="col-md-4">
+                <div class="card card-round bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h5>Total Caisses Physiques</h5>
+                        <h3 th:text="${#numbers.formatDecimal(totalPhysique ?: 0, 1, 2)} + ' MGA'">0.00 MGA</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-round bg-info text-white">
+                    <div class="card-body text-center">
+                        <h5>Total Banques</h5>
+                        <h3 th:text="${#numbers.formatDecimal(totalBanque ?: 0, 1, 2)} + ' MGA'">0.00 MGA</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-round bg-success text-white">
+                    <div class="card-body text-center">
+                        <h5>Total Général</h5>
+                        <h3 th:text="${#numbers.formatDecimal(totalGeneral ?: 0, 1, 2)} + ' MGA'">0.00 MGA</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script>
+            $(document).ready(function() {
+                $('.btn-toggle').on('click', function() {
+                    var id = $(this).data('id');
+                    var action = $(this).data('action');
+                    if(confirm('Voulez-vous ' + action + ' cette caisse ?')) {
+                        window.location.href = '/tresorerie/caisses/' + id + '/' + action;
+                    }
+                });
+            });
+        </script>
+    </section>
+</body>
+</html>

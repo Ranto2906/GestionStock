@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Détails Facture Client</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-file-invoice-dollar me-2"></i>Facture <span th:text="${facture.numeroFacture}"></span>
+            </h1>
+            <div>
+                <a th:href="@{/ventes/factures}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Retour
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Informations principales -->
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-primary">Informations de la facture</h6>
+                        <span class="badge fs-6" 
+                              th:classappend="${facture.statut == 'BROUILLON' ? 'bg-secondary' : 
+                                              (facture.statut == 'EMISE' ? 'bg-primary' : 
+                                              (facture.statut == 'PAYEE_PARTIELLEMENT' ? 'bg-warning' : 
+                                              (facture.statut == 'PAYEE' ? 'bg-success' : 'bg-danger')))}"
+                              th:text="${facture.statut}"></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>N° Facture:</strong><br/>
+                                <span th:text="${facture.numeroFacture}"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Date facture:</strong><br/>
+                                <span th:text="${facture.dateFacture != null ? #temporals.format(facture.dateFacture, 'dd/MM/yyyy') : '-'}"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Échéance:</strong><br/>
+                                <span th:text="${facture.dateEcheance != null ? #temporals.format(facture.dateEcheance, 'dd/MM/yyyy') : '-'}"></span>
+                                <i th:if="${facture.dateEcheance != null && facture.dateEcheance.isBefore(#temporals.createNow().toLocalDate()) && facture.statut != 'PAYEE' && facture.statut != 'ANNULEE'}" 
+                                   class="fas fa-exclamation-circle text-danger ms-1" title="Échue"></i>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>Client:</strong><br/>
+                                <span th:text="${facture.client?.raisonSociale}"></span>
+                            </div>
+                            <div class="col-md-4" th:if="${facture.commande != null}">
+                                <strong>Commande:</strong><br/>
+                                <a th:href="@{/ventes/commandes/{id}(id=${facture.commande.idCommandeClient})}"
+                                   th:text="${facture.commande.numeroCommande}"></a>
+                            </div>
+                            <div class="col-md-4" th:if="${facture.livraison != null}">
+                                <strong>Livraison:</strong><br/>
+                                <a th:href="@{/ventes/livraisons/{id}(id=${facture.livraison.idLivraison})}"
+                                   th:text="${facture.livraison.numeroLivraison}"></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lignes de la facture -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Détail de la facture</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Article</th>
+                                        <th class="text-center">Quantité</th>
+                                        <th class="text-end">Prix Unitaire</th>
+                                        <th class="text-center">Remise</th>
+                                        <th class="text-end">Montant HT</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="ligne : ${lignes}">
+                                        <td>
+                                            <div th:text="${ligne.article?.designation}"></div>
+                                            <small class="text-muted" th:text="${ligne.article?.codeArticle}"></small>
+                                        </td>
+                                        <td class="text-center" th:text="${ligne.quantite}"></td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(ligne.prixUnitaire, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                                        <td class="text-center" th:text="${ligne.remiseLigne ?: 0} + '%'"></td>
+                                        <td class="text-end">
+                                            <span th:text="${#numbers.formatDecimal(ligne.prixUnitaire * ligne.quantite * (1 - (ligne.remiseLigne ?: 0)/100), 0, 'COMMA', 2, 'POINT')}"></span> Ar
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(lignes)}">
+                                        <td colspan="5" class="text-center text-muted">Aucune ligne</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th colspan="4" class="text-end">Total HT:</th>
+                                        <th class="text-end" th:text="${#numbers.formatDecimal(facture.montantHt ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                    <tr th:if="${facture.tauxRemise != null && facture.tauxRemise > 0}">
+                                        <th colspan="4" class="text-end">Remise globale (<span th:text="${facture.tauxRemise}"></span>%):</th>
+                                        <th class="text-end text-danger">- <span th:text="${#numbers.formatDecimal(facture.montantHt * facture.tauxRemise / 100, 0, 'COMMA', 2, 'POINT')}"></span> Ar</th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="4" class="text-end">TVA (20%):</th>
+                                        <th class="text-end" th:text="${#numbers.formatDecimal(facture.montantTva ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                    <tr class="table-primary">
+                                        <th colspan="4" class="text-end">Total TTC:</th>
+                                        <th class="text-end fs-5" th:text="${#numbers.formatDecimal(facture.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Paiements reçus -->
+                <div class="card shadow mb-4" th:if="${paiements != null && !paiements.isEmpty()}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Paiements reçus</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Référence</th>
+                                        <th>Date</th>
+                                        <th>Mode</th>
+                                        <th class="text-end">Montant</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="pmt : ${paiements}">
+                                        <td th:text="${pmt.referencePaiement ?: pmt.numeroPaiement}"></td>
+                                        <td th:text="${pmt.datePaiement != null ? #temporals.format(pmt.datePaiement, 'dd/MM/yyyy') : '-'}"></td>
+                                        <td th:text="${pmt.modePaiement}"></td>
+                                        <td class="text-end text-success" th:text="${#numbers.formatDecimal(pmt.montant, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th colspan="3" class="text-end">Total payé:</th>
+                                        <th class="text-end text-success" th:text="${#numbers.formatDecimal(facture.montantPaye ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="3" class="text-end">Reste à payer:</th>
+                                        <th class="text-end" th:classappend="${(facture.montantTtc ?: 0) - (facture.montantPaye ?: 0) > 0 ? 'text-danger fw-bold' : 'text-success'}"
+                                            th:text="${#numbers.formatDecimal((facture.montantTtc ?: 0) - (facture.montantPaye ?: 0), 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions et résumé -->
+            <div class="col-lg-4">
+                <!-- Résumé paiement -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Résumé</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Montant TTC:</span>
+                            <strong th:text="${#numbers.formatDecimal(facture.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>Déjà payé:</span>
+                            <strong class="text-success" th:text="${#numbers.formatDecimal(facture.montantPaye ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></strong>
+                        </div>
+                        <hr/>
+                        <div class="d-flex justify-content-between">
+                            <span class="fs-5">Reste à payer:</span>
+                            <strong class="fs-5" 
+                                    th:classappend="${(facture.montantTtc ?: 0) - (facture.montantPaye ?: 0) > 0 ? 'text-danger' : 'text-success'}"
+                                    th:text="${#numbers.formatDecimal((facture.montantTtc ?: 0) - (facture.montantPaye ?: 0), 0, 'COMMA', 2, 'POINT')} + ' Ar'"></strong>
+                        </div>
+                        
+                        <!-- Barre de progression -->
+                        <div class="progress mt-3" style="height: 25px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 th:style="'width: ' + ${facture.montantTtc != null && facture.montantTtc > 0 ? (facture.montantPaye ?: 0) * 100 / facture.montantTtc : 0} + '%'"
+                                 th:text="${#numbers.formatDecimal(facture.montantTtc != null && facture.montantTtc > 0 ? (facture.montantPaye ?: 0) * 100 / facture.montantTtc : 0, 0, 'COMMA', 0, 'POINT')} + '%'">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Actions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <!-- Émettre -->
+                            <form th:if="${facture.statut == 'BROUILLON'}" 
+                                  th:action="@{/ventes/factures/{id}/emettre(id=${facture.idFactureClient})}" method="post">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-paper-plane me-1"></i>Émettre la facture
+                                </button>
+                            </form>
+
+                            <!-- Encaisser -->
+                            <a th:if="${facture.statut == 'EMISE' || facture.statut == 'PAYEE_PARTIELLEMENT'}" 
+                               th:href="@{/ventes/factures/{id}/paiement(id=${facture.idFactureClient})}" 
+                               class="btn btn-success">
+                                <i class="fas fa-euro-sign me-1"></i>Encaisser un paiement
+                            </a>
+
+                            <!-- Créer avoir -->
+                            <a th:if="${facture.statut != 'BROUILLON' && facture.statut != 'ANNULEE'}" 
+                               th:href="@{/ventes/factures/{id}/creer-avoir(id=${facture.idFactureClient})}" 
+                               class="btn btn-warning">
+                                <i class="fas fa-undo me-1"></i>Créer un avoir
+                            </a>
+
+                            <!-- Relance -->
+                            <form th:if="${(facture.statut == 'EMISE' || facture.statut == 'PAYEE_PARTIELLEMENT') && facture.dateEcheance != null && facture.dateEcheance.isBefore(#temporals.createNow().toLocalDate())}" 
+                                  th:action="@{/ventes/factures/{id}/relance(id=${facture.idFactureClient})}" method="post">
+                                <button type="submit" class="btn btn-outline-warning w-100">
+                                    <i class="fas fa-bell me-1"></i>Envoyer relance
+                                </button>
+                            </form>
+
+                            <!-- Annuler -->
+                            <form th:if="${facture.statut == 'BROUILLON'}" 
+                                  th:action="@{/ventes/factures/{id}/annuler(id=${facture.idFactureClient})}" method="post"
+                                  onsubmit="return confirm('Confirmer l\'annulation ?')">
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="fas fa-times me-1"></i>Annuler
+                                </button>
+                            </form>
+
+                            <!-- PDF -->
+                            <a th:href="@{/ventes/factures/{id}/pdf(id=${facture.idFactureClient})}" 
+                               class="btn btn-outline-info" target="_blank">
+                                <i class="fas fa-file-pdf me-1"></i>Télécharger PDF
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations client -->
+                <div class="card shadow mb-4" th:if="${facture.client != null}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Client</h6>
+                    </div>
+                    <div class="card-body">
+                        <h6 th:text="${facture.client.raisonSociale}"></h6>
+                        <p class="text-muted mb-1" th:if="${facture.client.adresseFacturation}" th:text="${facture.client.adresseFacturation}"></p>
+                        <p class="text-muted mb-1" th:if="${facture.client.contactTelephone}">
+                            <i class="fas fa-phone me-1"></i><span th:text="${facture.client.contactTelephone}"></span>
+                        </p>
+                        <p class="text-muted mb-0" th:if="${facture.client.contactEmail}">
+                            <i class="fas fa-envelope me-1"></i><span th:text="${facture.client.contactEmail}"></span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

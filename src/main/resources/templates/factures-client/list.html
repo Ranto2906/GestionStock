@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Factures Client</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Page Actions -->
+        <div class="d-flex justify-content-end mb-3">
+            <a th:href="@{/factures-client/new}" class="btn btn-primary btn-round">
+                <i class="fas fa-plus me-2"></i>Nouvelle Facture
+            </a>
+        </div>
+
+        <!-- Search Card -->
+        <div class="card card-round mb-4">
+            <div class="card-body">
+                <form th:action="@{/factures-client}" method="get" class="row g-3">
+                    <div class="col-md-2">
+                        <label class="form-label">N° Facture</label>
+                        <input type="text" name="numeroFacture" class="form-control" th:value="${param.numeroFacture}" placeholder="FAC...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Client</label>
+                        <select name="idClient" class="form-select">
+                            <option value="">Tous</option>
+                            <option th:each="c : ${clients}" th:value="${c.idClient}" 
+                                    th:text="${c.raisonSociale}"
+                                    th:selected="${param.idClient == c.idClient}">Client</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Date du</label>
+                        <input type="date" name="dateDebut" class="form-control" th:value="${param.dateDebut}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Au</label>
+                        <input type="date" name="dateFin" class="form-control" th:value="${param.dateFin}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Statut Paiement</label>
+                        <select name="statutPaiement" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="NON_PAYEE" th:selected="${param.statutPaiement == 'NON_PAYEE'}">Non payée</option>
+                            <option value="PARTIELLE" th:selected="${param.statutPaiement == 'PARTIELLE'}">Partiellement payée</option>
+                            <option value="PAYEE" th:selected="${param.statutPaiement == 'PAYEE'}">Payée</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-info btn-round">
+                            <i class="fas fa-search me-2"></i>Rechercher
+                        </button>
+                        <a th:href="@{/factures-client}" class="btn btn-secondary btn-round">
+                            <i class="fas fa-times me-2"></i>Réinitialiser
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card card-stats card-round">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center icon-info bubble-shadow-small">
+                                    <i class="fas fa-file-invoice"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Chiffre d'Affaires</p>
+                                    <h4 class="card-title" th:text="${#numbers.formatDecimal(stats?.chiffreAffaires ?: 0, 1, 0)} + ' MGA'">0 MGA</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-stats card-round">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center icon-success bubble-shadow-small">
+                                    <i class="fas fa-coins"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Encaissé</p>
+                                    <h4 class="card-title" th:text="${#numbers.formatDecimal(stats?.montantEncaisse ?: 0, 1, 0)} + ' MGA'">0 MGA</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-stats card-round">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center icon-danger bubble-shadow-small">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Créances</p>
+                                    <h4 class="card-title" th:text="${#numbers.formatDecimal(stats?.creances ?: 0, 1, 0)} + ' MGA'">0 MGA</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-stats card-round">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center icon-warning bubble-shadow-small">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Échues</p>
+                                    <h4 class="card-title" th:text="${stats?.facturesEchues ?: 0}">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Factures Table -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-head-row">
+                    <div class="card-title">Liste des Factures Client</div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-items-center mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>N° Facture</th>
+                                <th>Date</th>
+                                <th>Client</th>
+                                <th>Échéance</th>
+                                <th class="text-end">Montant TTC</th>
+                                <th class="text-end">Reste à encaisser</th>
+                                <th class="text-center">Statut</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="facture : ${factures?.content}">
+                                <td>
+                                    <a th:href="@{/factures-client/{id}(id=${facture.idFactureClient})}" class="fw-bold text-primary"
+                                       th:text="${facture.numeroFacture}">FAC001</a>
+                                </td>
+                                <td th:text="${#temporals.format(facture.dateFacture, 'dd/MM/yyyy')}">01/01/2024</td>
+                                <td th:text="${facture.client?.raisonSociale}">Client</td>
+                                <td>
+                                    <span th:text="${#temporals.format(facture.dateEcheance, 'dd/MM/yyyy')}">31/01/2024</span>
+                                    <span th:if="${facture.dateEcheance != null and facture.dateEcheance.isBefore(#temporals.createNow()) and facture.resteAEncaisser > 0}" 
+                                          class="badge badge-danger ms-2">Échue</span>
+                                </td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(facture.totalTtc ?: 0, 1, 2)} + ' MGA'">0.00 MGA</td>
+                                <td class="text-end">
+                                    <span th:class="(${facture.resteAEncaisser > 0} ? 'text-danger' : 'text-success')"
+                                          th:text="${#numbers.formatDecimal(facture.resteAEncaisser ?: 0, 1, 2)} + ' MGA'">0.00 MGA</span>
+                                </td>
+                                <td class="text-center">
+                                    <span th:class="'badge ' + 
+                                          (${facture.statutPaiement == 'NON_PAYEE'} ? 'badge-danger' : 
+                                          (${facture.statutPaiement == 'PARTIELLE'} ? 'badge-warning' : 'badge-success'))"
+                                          th:text="${facture.statutPaiement == 'NON_PAYEE'} ? 'Non payée' : 
+                                                   (${facture.statutPaiement == 'PARTIELLE'} ? 'Partielle' : 'Payée')">Non payée</span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a th:href="@{/factures-client/{id}(id=${facture.idFactureClient})}" 
+                                           class="btn btn-sm btn-info" title="Voir">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a th:if="${facture.resteAEncaisser > 0}"
+                                           th:href="@{/paiements-client/new?facture={id}(id=${facture.idFactureClient})}" 
+                                           class="btn btn-sm btn-success" title="Encaisser">
+                                            <i class="fas fa-money-bill-wave"></i>
+                                        </a>
+                                        <a th:href="@{/factures-client/{id}/pdf(id=${facture.idFactureClient})}" 
+                                           class="btn btn-sm btn-secondary" title="PDF" target="_blank">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${factures == null or factures.content.empty}">
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="fas fa-file-invoice-dollar fa-3x mb-3 d-block"></i>
+                                    Aucune facture trouvée
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="card-footer" th:if="${factures != null and factures.totalPages > 1}">
+                <nav aria-label="Pagination">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${factures.first} ? 'disabled' : ''">
+                            <a class="page-link" th:href="@{/factures-client(page=${factures.number - 1})}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        <th:block th:each="i : ${#numbers.sequence(0, factures.totalPages - 1)}">
+                            <li class="page-item" th:classappend="${i == factures.number} ? 'active' : ''">
+                                <a class="page-link" th:href="@{/factures-client(page=${i})}" th:text="${i + 1}">1</a>
+                            </li>
+                        </section>
+                        <li class="page-item" th:classappend="${factures.last} ? 'disabled' : ''">
+                            <a class="page-link" th:href="@{/factures-client(page=${factures.number + 1})}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

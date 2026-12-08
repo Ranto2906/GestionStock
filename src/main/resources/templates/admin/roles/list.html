@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Rôles et Permissions</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Page Actions -->
+        <div class="d-flex justify-content-end mb-3">
+            <a th:href="@{/admin/roles/new}" class="btn btn-primary btn-round">
+                <i class="fas fa-plus me-2"></i>Nouveau Rôle
+            </a>
+        </div>
+
+        <div class="row">
+            <!-- Roles List -->
+            <div class="col-lg-4">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">Rôles</div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="list-group list-group-flush">
+                            <a th:each="role : ${roles}" 
+                               th:href="@{/admin/roles/{id}(id=${role.idRole})}"
+                               th:classappend="${selectedRole != null and selectedRole.idRole == role.idRole} ? 'active' : ''"
+                               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-user-tag me-2"></i>
+                                    <span th:text="${role.nomRole}">Administrateur</span>
+                                    <small class="text-muted d-block" th:text="${role.description}">Description</small>
+                                </div>
+                                <span class="badge badge-info" th:text="${role.utilisateurs?.size() ?: 0}">0</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Role Details / Permissions -->
+            <div class="col-lg-8" th:if="${selectedRole != null}">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title">
+                                <span th:text="${selectedRole.nomRole}">Rôle</span>
+                                <small class="text-muted" th:text="' - ' + ${selectedRole.description}">Description</small>
+                            </div>
+                            <div class="card-tools">
+                                <a th:href="@{/admin/roles/{id}/edit(id=${selectedRole.idRole})}" class="btn btn-sm btn-warning">
+                                    <i class="fas fa-edit me-1"></i>Modifier
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="fw-bold mb-3">Permissions</h6>
+                        
+                        <form th:action="@{/admin/roles/{id}/permissions(id=${selectedRole.idRole})}" method="post">
+                            <!-- Permissions by Module -->
+                            <div class="accordion" id="permissionsAccordion">
+                                <!-- Stock Module -->
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#stockPermissions">
+                                            <i class="fas fa-warehouse me-2"></i>Stock
+                                        </button>
+                                    </h2>
+                                    <div id="stockPermissions" class="accordion-collapse collapse show" data-bs-parent="#permissionsAccordion">
+                                        <div class="accordion-body">
+                                            <div class="row">
+                                                <div class="col-md-4" th:each="perm : ${permissionsStock}">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox" 
+                                                               th:id="'perm_' + ${perm.idPermission}"
+                                                               th:name="permissions"
+                                                               th:value="${perm.idPermission}"
+                                                               th:checked="${selectedRole.permissions != null and selectedRole.permissions.contains(perm)}">
+                                                        <label class="form-check-label" th:for="'perm_' + ${perm.idPermission}" 
+                                                               th:text="${perm.libelle}">Permission</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Achats Module -->
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#achatsPermissions">
+                                            <i class="fas fa-shopping-cart me-2"></i>Achats
+                                        </button>
+                                    </h2>
+                                    <div id="achatsPermissions" class="accordion-collapse collapse" data-bs-parent="#permissionsAccordion">
+                                        <div class="accordion-body">
+                                            <div class="row">
+                                                <div class="col-md-4" th:each="perm : ${permissionsAchats}">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox"
+                                                               th:id="'perm_' + ${perm.idPermission}"
+                                                               th:name="permissions"
+                                                               th:value="${perm.idPermission}"
+                                                               th:checked="${selectedRole.permissions != null and selectedRole.permissions.contains(perm)}">
+                                                        <label class="form-check-label" th:for="'perm_' + ${perm.idPermission}" 
+                                                               th:text="${perm.libelle}">Permission</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Ventes Module -->
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#ventesPermissions">
+                                            <i class="fas fa-cash-register me-2"></i>Ventes
+                                        </button>
+                                    </h2>
+                                    <div id="ventesPermissions" class="accordion-collapse collapse" data-bs-parent="#permissionsAccordion">
+                                        <div class="accordion-body">
+                                            <div class="row">
+                                                <div class="col-md-4" th:each="perm : ${permissionsVentes}">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox"
+                                                               th:id="'perm_' + ${perm.idPermission}"
+                                                               th:name="permissions"
+                                                               th:value="${perm.idPermission}"
+                                                               th:checked="${selectedRole.permissions != null and selectedRole.permissions.contains(perm)}">
+                                                        <label class="form-check-label" th:for="'perm_' + ${perm.idPermission}" 
+                                                               th:text="${perm.libelle}">Permission</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Admin Module -->
+                                <div class="accordion-item">
+                                    <h2 class="accordion-header">
+                                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#adminPermissions">
+                                            <i class="fas fa-cogs me-2"></i>Administration
+                                        </button>
+                                    </h2>
+                                    <div id="adminPermissions" class="accordion-collapse collapse" data-bs-parent="#permissionsAccordion">
+                                        <div class="accordion-body">
+                                            <div class="row">
+                                                <div class="col-md-4" th:each="perm : ${permissionsAdmin}">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="checkbox"
+                                                               th:id="'perm_' + ${perm.idPermission}"
+                                                               th:name="permissions"
+                                                               th:value="${perm.idPermission}"
+                                                               th:checked="${selectedRole.permissions != null and selectedRole.permissions.contains(perm)}">
+                                                        <label class="form-check-label" th:for="'perm_' + ${perm.idPermission}" 
+                                                               th:text="${perm.libelle}">Permission</label>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <button type="submit" class="btn btn-primary btn-round">
+                                    <i class="fas fa-save me-2"></i>Enregistrer les permissions
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Utilisateurs avec ce rôle -->
+                <div class="card card-round mt-4">
+                    <div class="card-header">
+                        <div class="card-title">Utilisateurs avec ce rôle</div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Utilisateur</th>
+                                        <th>Email</th>
+                                        <th>Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="user : ${selectedRole.utilisateurs}">
+                                        <td th:text="${user.nom + ' ' + (user.prenom ?: '')}">Nom</td>
+                                        <td th:text="${user.email}">email@example.com</td>
+                                        <td>
+                                            <span th:class="'badge ' + (${user.actif} ? 'badge-success' : 'badge-danger')"
+                                                  th:text="${user.actif} ? 'Actif' : 'Inactif'">Actif</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${selectedRole.utilisateurs == null or selectedRole.utilisateurs.empty}">
+                                        <td colspan="3" class="text-center text-muted py-3">
+                                            Aucun utilisateur avec ce rôle
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- No Role Selected -->
+            <div class="col-lg-8" th:unless="${selectedRole != null}">
+                <div class="card card-round">
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-user-shield fa-4x text-muted mb-4"></i>
+                        <h4 class="text-muted">Sélectionnez un rôle</h4>
+                        <p class="text-muted">Cliquez sur un rôle pour voir et modifier ses permissions.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

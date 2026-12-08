@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Nouvel Emplacement</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i></a></li>
+                <li class="breadcrumb-item"><a th:href="@{/depots}">Dépôts</a></li>
+                <li class="breadcrumb-item"><a th:href="@{/depots/{id}(id=${depot?.idDepot})}" th:text="${depot?.nom}">Dépôt</a></li>
+                <li class="breadcrumb-item active">Nouvel Emplacement</li>
+            </ol>
+        </nav>
+
+        <div class="card card-round">
+            <div class="card-header">
+                <h4 class="card-title">Créer un nouvel emplacement</h4>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/depots/{depotId}/emplacements(depotId=${depot?.idDepot})}" th:object="${emplacement}" method="post">
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="codeEmplacement" class="form-label">Code Emplacement <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="codeEmplacement" th:field="*{codeEmplacement}" 
+                                       th:classappend="${#fields.hasErrors('codeEmplacement')} ? 'is-invalid' : ''" 
+                                       required placeholder="Ex: A-01-001">
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('codeEmplacement')}" th:errors="*{codeEmplacement}">Erreur</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="zone" class="form-label">Zone</label>
+                                <input type="text" class="form-control" id="zone" th:field="*{zone}" 
+                                       placeholder="Ex: Zone A">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="allee" class="form-label">Allée</label>
+                                <input type="text" class="form-control" id="allee" th:field="*{allee}" 
+                                       placeholder="Ex: 01">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="etagere" class="form-label">Étagère</label>
+                                <input type="text" class="form-control" id="etagere" th:field="*{etagere}" 
+                                       placeholder="Ex: E1">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label for="niveau" class="form-label">Niveau</label>
+                                <input type="text" class="form-control" id="niveau" th:field="*{niveau}" 
+                                       placeholder="Ex: N1">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="capacite" class="form-label">Capacité</label>
+                                <input type="number" class="form-control" id="capacite" th:field="*{capacite}" 
+                                       min="0" step="0.01" placeholder="Capacité maximale">
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-between">
+                        <a th:href="@{/depots/{id}(id=${depot?.idDepot})}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>Retour
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save me-2"></i>Créer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

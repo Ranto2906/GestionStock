@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Détails Commande Client</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-shopping-cart me-2"></i>Commande <span th:text="${commande.numeroCommande}"></span>
+            </h1>
+            <div>
+                <a th:href="@{/ventes/commandes}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Retour
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Informations principales -->
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-primary">Informations de la commande</h6>
+                        <span class="badge fs-6" 
+                              th:classappend="${commande.statut == 'BROUILLON' ? 'bg-secondary' : 
+                                              (commande.statut == 'VALIDEE' ? 'bg-primary' : 
+                                              (commande.statut == 'EN_PREPARATION' ? 'bg-info' : 
+                                              (commande.statut == 'LIVREE_PARTIELLEMENT' ? 'bg-warning' : 
+                                              (commande.statut == 'LIVREE' ? 'bg-success' : 
+                                              (commande.statut == 'FACTUREE' ? 'bg-dark' : 'bg-danger')))))}">
+                            <span th:text="${commande.statut}"></span>
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>N° Commande:</strong><br/>
+                                <span th:text="${commande.numeroCommande}"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Date commande:</strong><br/>
+                                <span th:text="${#temporals.format(commande.dateCommande, 'dd/MM/yyyy')}"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Livraison souhaitée:</strong><br/>
+                                <span th:text="${commande.dateLivraisonSouhaitee != null ? #temporals.format(commande.dateLivraisonSouhaitee, 'dd/MM/yyyy') : '-'}"></span>
+                                <i th:if="${commande.dateLivraisonSouhaitee != null && commande.dateLivraisonSouhaitee.isBefore(#temporals.createNow().toLocalDate()) && commande.statut != 'LIVREE' && commande.statut != 'FACTUREE' && commande.statut != 'ANNULEE'}" 
+                                   class="fas fa-exclamation-circle text-danger ms-1" title="En retard"></i>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>Client:</strong><br/>
+                                <span th:text="${commande.client?.raisonSociale}"></span>
+                            </div>
+                            <div class="col-md-4" th:if="${commande.devisClient != null}">
+                                <strong>Devis source:</strong><br/>
+                                <a th:href="@{/ventes/devis/{id}(id=${commande.devisClient.idDevisClient})}" 
+                                   th:text="${commande.devisClient.numeroDevis}"></a>
+                            </div>
+                            <div class="col-md-4" th:if="${commande.tauxRemise != null && commande.tauxRemise > 0}">
+                                <strong>Remise globale:</strong><br/>
+                                <span th:text="${commande.tauxRemise} + '%'"></span>
+                            </div>
+                        </div>
+                        <div th:if="${commande.adresseLivraison}" class="mb-3">
+                            <strong>Adresse de livraison:</strong><br/>
+                            <span th:text="${commande.adresseLivraison}"></span>
+                        </div>
+                        <div th:if="${commande.commentaire}" class="mb-3">
+                            <strong>Observations:</strong><br/>
+                            <p class="text-muted mb-0" th:text="${commande.commentaire}"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lignes de la commande -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Lignes de commande</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Article</th>
+                                        <th class="text-center">Qté commandée</th>
+                                        <th class="text-center">Qté livrée</th>
+                                        <th class="text-center">Reste</th>
+                                        <th class="text-end">Prix Unitaire</th>
+                                        <th class="text-center">Remise</th>
+                                        <th class="text-end">Montant HT</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="ligne : ${lignes}">
+                                        <td>
+                                            <div th:text="${ligne.article?.designation}"></div>
+                                            <small class="text-muted" th:text="${ligne.article?.codeArticle}"></small>
+                                        </td>
+                                        <td class="text-center" th:text="${ligne.quantiteCommandee}"></td>
+                                        <td class="text-center" th:text="${ligne.quantiteLivree ?: 0}"></td>
+                                        <td class="text-center">
+                                            <span th:class="${(ligne.quantiteCommandee - (ligne.quantiteLivree ?: 0)) > 0 ? 'text-warning fw-bold' : 'text-success'}"
+                                                  th:text="${ligne.quantiteCommandee - (ligne.quantiteLivree ?: 0)}"></span>
+                                        </td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(ligne.prixUnitaire, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                                        <td class="text-center" th:text="${ligne.remiseLigne ?: 0} + '%'"></td>
+                                        <td class="text-end">
+                                            <span th:text="${#numbers.formatDecimal(ligne.prixUnitaire * ligne.quantiteCommandee * (1 - (ligne.remiseLigne ?: 0)/100), 0, 'COMMA', 2, 'POINT')}"></span> Ar
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(lignes)}">
+                                        <td colspan="7" class="text-center text-muted">Aucune ligne</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th colspan="6" class="text-end">Total HT:</th>
+                                        <th class="text-end" th:text="${#numbers.formatDecimal(commande.montantHt ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                    <tr th:if="${commande.tauxRemise != null && commande.tauxRemise > 0}">
+                                        <th colspan="6" class="text-end">Remise globale (<span th:text="${commande.tauxRemise}"></span>%):</th>
+                                        <th class="text-end text-danger">- <span th:text="${#numbers.formatDecimal(commande.montantHt * commande.tauxRemise / 100, 0, 'COMMA', 2, 'POINT')}"></span> Ar</th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="6" class="text-end">TVA (20%):</th>
+                                        <th class="text-end" th:text="${#numbers.formatDecimal(commande.montantTva ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                    <tr class="table-primary">
+                                        <th colspan="6" class="text-end">Total TTC:</th>
+                                        <th class="text-end fs-5" th:text="${#numbers.formatDecimal(commande.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Livraisons liées -->
+                <div class="card shadow mb-4" th:if="${livraisons != null && !livraisons.isEmpty()}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Livraisons</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>N° Livraison</th>
+                                        <th>Date</th>
+                                        <th>Statut</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="liv : ${livraisons}">
+                                        <td th:text="${liv.numeroLivraison}"></td>
+                                        <td th:text="${liv.dateLivraison != null ? #temporals.format(liv.dateLivraison, 'dd/MM/yyyy') : '-'}"></td>
+                                        <td>
+                                            <span class="badge"
+                                                  th:classappend="${liv.statut == 'BROUILLON' ? 'bg-secondary' : 
+                                                                  (liv.statut == 'PRETE' ? 'bg-info' : 
+                                                                  (liv.statut == 'EN_COURS' ? 'bg-warning' : 
+                                                                  (liv.statut == 'LIVREE' ? 'bg-success' : 'bg-danger')))}"
+                                                  th:text="${liv.statut}"></span>
+                                        </td>
+                                        <td>
+                                            <a th:href="@{/ventes/livraisons/{id}(id=${liv.idLivraison})}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions et résumé -->
+            <div class="col-lg-4">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Actions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <!-- Modifier -->
+                            <a th:if="${commande.statut == 'BROUILLON'}" 
+                               th:href="@{/ventes/commandes/{id}/modifier(id=${commande.idCommandeClient})}" 
+                               class="btn btn-primary">
+                                <i class="fas fa-edit me-1"></i>Modifier
+                            </a>
+
+                            <!-- Valider -->
+                            <form th:if="${commande.statut == 'BROUILLON'}" 
+                                  th:action="@{/ventes/commandes/{id}/valider(id=${commande.idCommandeClient})}" method="post">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-check me-1"></i>Valider la commande
+                                </button>
+                            </form>
+
+                            <!-- Préparer -->
+                            <form th:if="${commande.statut == 'VALIDEE'}" 
+                                  th:action="@{/ventes/commandes/{id}/preparer(id=${commande.idCommandeClient})}" method="post">
+                                <button type="submit" class="btn btn-info w-100">
+                                    <i class="fas fa-cog me-1"></i>Démarrer préparation
+                                </button>
+                            </form>
+
+                            <!-- Créer livraison -->
+                            <form th:if="${commande.statut == 'VALIDEE' || commande.statut == 'EN_PREPARATION' || commande.statut == 'LIVREE_PARTIELLEMENT'}" 
+                                  th:action="@{/ventes/commandes/{id}/creer-livraison(id=${commande.idCommandeClient})}" method="post">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-truck me-1"></i>Créer une livraison
+                                </button>
+                            </form>
+
+                            <!-- Annuler -->
+                            <form th:if="${commande.statut == 'BROUILLON' || commande.statut == 'VALIDEE'}" 
+                                  th:action="@{/ventes/commandes/{id}/annuler(id=${commande.idCommandeClient})}" method="post"
+                                  onsubmit="return confirm('Confirmer l\'annulation de cette commande ?')">
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="fas fa-times me-1"></i>Annuler la commande
+                                </button>
+                            </form>
+
+                            <!-- Imprimer -->
+                            <a th:href="@{/ventes/commandes/{id}/pdf(id=${commande.idCommandeClient})}" 
+                               class="btn btn-outline-info" target="_blank">
+                                <i class="fas fa-file-pdf me-1"></i>Générer PDF
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations client -->
+                <div class="card shadow mb-4" th:if="${commande.client != null}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Client</h6>
+                    </div>
+                    <div class="card-body">
+                        <h6 th:text="${commande.client.raisonSociale}"></h6>
+                        <p class="text-muted mb-1" th:if="${commande.client.adresseFacturation}" th:text="${commande.client.adresseFacturation}"></p>
+                        <p class="text-muted mb-1" th:if="${commande.client.contactTelephone}">
+                            <i class="fas fa-phone me-1"></i><span th:text="${commande.client.contactTelephone}"></span>
+                        </p>
+                        <p class="text-muted mb-0" th:if="${commande.client.contactEmail}">
+                            <i class="fas fa-envelope me-1"></i><span th:text="${commande.client.contactEmail}"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Historique -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Progression</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline-sm">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-circle me-2" th:classappend="${commande.statut != null ? 'text-success' : 'text-secondary'}"></i>
+                                <span>Création</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-circle me-2" th:classappend="${commande.statut != 'BROUILLON' && commande.statut != null ? 'text-success' : 'text-secondary'}"></i>
+                                <span>Validation</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-circle me-2" th:classappend="${commande.statut == 'EN_PREPARATION' || commande.statut == 'LIVREE_PARTIELLEMENT' || commande.statut == 'LIVREE' || commande.statut == 'FACTUREE' ? 'text-success' : 'text-secondary'}"></i>
+                                <span>Préparation</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-circle me-2" th:classappend="${commande.statut == 'LIVREE' || commande.statut == 'FACTUREE' ? 'text-success' : (commande.statut == 'LIVREE_PARTIELLEMENT' ? 'text-warning' : 'text-secondary')}"></i>
+                                <span>Livraison</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-circle me-2" th:classappend="${commande.statut == 'FACTUREE' ? 'text-success' : 'text-secondary'}"></i>
+                                <span>Facturation</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

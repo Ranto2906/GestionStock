@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${article?.idArticle != null} ? 'Modifier Article' : 'Nouvel Article'">Article</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i></a></li>
+                <li class="breadcrumb-item"><a th:href="@{/articles}">Articles</a></li>
+                <li class="breadcrumb-item active" th:text="${article?.idArticle != null} ? 'Modifier' : 'Nouveau'">Nouveau</li>
+            </ol>
+        </nav>
+
+        <div class="card card-round">
+            <div class="card-header">
+                <h4 class="card-title" th:text="${article?.idArticle != null} ? 'Modifier l\'article' : 'Créer un nouvel article'">Formulaire Article</h4>
+            </div>
+            <div class="card-body">
+                <form th:action="${article?.idArticle != null} ? @{/articles/{id}/update(id=${article.idArticle})} : @{/articles/save}" 
+                      th:object="${article}" method="post">
+                    
+                    <div class="row">
+                        <!-- Informations générales -->
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-info-circle me-2"></i>Informations Générales</h5>
+                            
+                            <div class="mb-3">
+                                <label for="codeArticle" class="form-label">Code Article <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="codeArticle" th:field="*{codeArticle}" 
+                                       th:classappend="${#fields.hasErrors('codeArticle')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('codeArticle')}" th:errors="*{codeArticle}">Erreur</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="codeInterne" class="form-label">Code Interne</label>
+                                <input type="text" class="form-control" id="codeInterne" th:field="*{codeInterne}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="designation" class="form-label">Désignation <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="designation" th:field="*{designation}" 
+                                       th:classappend="${#fields.hasErrors('designation')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('designation')}" th:errors="*{designation}">Erreur</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="familleArticle" class="form-label">Famille Article <span class="text-danger">*</span></label>
+                                <select class="form-select" id="familleArticle" th:field="*{familleArticle.idFamilleArticle}" required>
+                                    <option value="">Sélectionner une famille</option>
+                                    <option th:each="famille : ${familles}" 
+                                            th:value="${famille.idFamilleArticle}" 
+                                            th:text="${famille.nom}">Famille</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Statut</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="actif" th:field="*{actif}">
+                                    <label class="form-check-label" for="actif">Article actif</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Unités et coefficients -->
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-balance-scale me-2"></i>Unités et Coefficients</h5>
+                            
+                            <div class="mb-3">
+                                <label for="uniteStock" class="form-label">Unité de Stock <span class="text-danger">*</span></label>
+                                <select class="form-select" id="uniteStock" th:field="*{uniteStock}" required>
+                                    <option value="">Sélectionner</option>
+                                    <option value="PCE">Pièce (PCE)</option>
+                                    <option value="KG">Kilogramme (KG)</option>
+                                    <option value="L">Litre (L)</option>
+                                    <option value="M">Mètre (M)</option>
+                                    <option value="M2">Mètre carré (M2)</option>
+                                    <option value="M3">Mètre cube (M3)</option>
+                                    <option value="BOX">Boîte (BOX)</option>
+                                    <option value="PAL">Palette (PAL)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="uniteAchat" class="form-label">Unité d'Achat</label>
+                                <select class="form-select" id="uniteAchat" th:field="*{uniteAchat}">
+                                    <option value="">Identique au stock</option>
+                                    <option value="PCE">Pièce (PCE)</option>
+                                    <option value="KG">Kilogramme (KG)</option>
+                                    <option value="L">Litre (L)</option>
+                                    <option value="BOX">Boîte (BOX)</option>
+                                    <option value="PAL">Palette (PAL)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="coefficientAchatStock" class="form-label">Coefficient Achat → Stock</label>
+                                <input type="number" step="0.0001" class="form-control" id="coefficientAchatStock" th:field="*{coefficientAchatStock}">
+                                <small class="text-muted">Ex: 1 boîte achat = 12 pièces stock → coefficient = 12</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="uniteVente" class="form-label">Unité de Vente</label>
+                                <select class="form-select" id="uniteVente" th:field="*{uniteVente}">
+                                    <option value="">Identique au stock</option>
+                                    <option value="PCE">Pièce (PCE)</option>
+                                    <option value="KG">Kilogramme (KG)</option>
+                                    <option value="L">Litre (L)</option>
+                                    <option value="BOX">Boîte (BOX)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="coefficientStockVente" class="form-label">Coefficient Stock → Vente</label>
+                                <input type="number" step="0.0001" class="form-control" id="coefficientStockVente" th:field="*{coefficientStockVente}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="row">
+                        <!-- Caractéristiques physiques -->
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-cube me-2"></i>Caractéristiques Physiques</h5>
+                            
+                            <div class="mb-3">
+                                <label for="poids" class="form-label">Poids (kg)</label>
+                                <input type="number" step="0.001" class="form-control" id="poids" th:field="*{poids}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="volume" class="form-label">Volume (m³)</label>
+                                <input type="number" step="0.001" class="form-control" id="volume" th:field="*{volume}">
+                            </div>
+                        </div>
+
+                        <!-- Paramètres de stock -->
+                        <div class="col-md-6">
+                            <h5 class="mb-3"><i class="fas fa-warehouse me-2"></i>Paramètres de Stock</h5>
+                            
+                            <div class="mb-3">
+                                <label for="seuilReappro" class="form-label">Seuil de Réapprovisionnement</label>
+                                <input type="number" step="0.0001" class="form-control" id="seuilReappro" th:field="*{seuilReappro}">
+                                <small class="text-muted">Alerte quand le stock passe sous ce seuil</small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="stockSecurite" class="form-label">Stock de Sécurité</label>
+                                <input type="number" step="0.0001" class="form-control" id="stockSecurite" th:field="*{stockSecurite}">
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="stockMax" class="form-label">Stock Maximum</label>
+                                <input type="number" step="0.0001" class="form-control" id="stockMax" th:field="*{stockMax}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a th:href="@{/articles}" class="btn btn-secondary btn-round">
+                            <i class="fas fa-times me-2"></i>Annuler
+                        </a>
+                        <button type="submit" class="btn btn-primary btn-round">
+                            <i class="fas fa-save me-2"></i>Enregistrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${fournisseur?.idFournisseur != null ? 'Modifier Fournisseur' : 'Nouveau Fournisseur'}">Fournisseur</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-4">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a th:href="@{/}">Accueil</a></li>
+                <li class="breadcrumb-item"><a th:href="@{/fournisseurs}">Fournisseurs</a></li>
+                <li class="breadcrumb-item active" th:text="${fournisseur?.idFournisseur != null ? 'Modifier' : 'Nouveau'}">Nouveau</li>
+            </ol>
+        </nav>
+
+        <form th:action="@{${fournisseur?.idFournisseur != null ? '/fournisseurs/' + fournisseur.idFournisseur : '/fournisseurs/creer'}}" 
+              th:object="${fournisseur}" method="post" class="needs-validation" novalidate>
+            
+            <input type="hidden" th:if="${fournisseur?.idFournisseur != null}" th:field="*{idFournisseur}">
+
+            <div class="row">
+                <!-- Informations Générales -->
+                <div class="col-lg-8">
+                    <div class="card card-round mb-4">
+                        <div class="card-header">
+                            <div class="card-title">Informations Générales</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Code Fournisseur <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{codeFournisseur}" 
+                                           th:classappend="${#fields.hasErrors('codeFournisseur')} ? 'is-invalid' : ''" required>
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('codeFournisseur')}" th:errors="*{codeFournisseur}">Erreur</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Raison Sociale <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" th:field="*{raisonSociale}" 
+                                           th:classappend="${#fields.hasErrors('raisonSociale')} ? 'is-invalid' : ''" required>
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('raisonSociale')}" th:errors="*{raisonSociale}">Erreur</div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Type Fournisseur</label>
+                                    <select class="form-select" th:field="*{typeFournisseur}">
+                                        <option value="">Sélectionner...</option>
+                                        <option value="LOCAL">Local</option>
+                                        <option value="IMPORT">Import</option>
+                                        <option value="SERVICE">Service</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Conditions de Paiement</label>
+                                    <select class="form-select" th:field="*{conditionsPaiement}">
+                                        <option value="">Sélectionner...</option>
+                                        <option value="COMPTANT">Comptant</option>
+                                        <option value="30_JOURS">30 jours</option>
+                                        <option value="60_JOURS">60 jours</option>
+                                        <option value="90_JOURS">90 jours</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Adresse -->
+                    <div class="card card-round mb-4">
+                        <div class="card-header">
+                            <div class="card-title">Adresse</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label class="form-label">Adresse</label>
+                                <textarea class="form-control" th:field="*{adresse}" rows="2"></textarea>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Code Postal</label>
+                                    <input type="text" class="form-control" th:field="*{codePostal}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Ville</label>
+                                    <input type="text" class="form-control" th:field="*{ville}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Pays</label>
+                                    <input type="text" class="form-control" th:field="*{pays}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact -->
+                    <div class="card card-round mb-4">
+                        <div class="card-header">
+                            <div class="card-title">Contact</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Nom du Contact</label>
+                                    <input type="text" class="form-control" th:field="*{contactNom}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Email</label>
+                                    <input type="email" class="form-control" th:field="*{contactEmail}">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Téléphone</label>
+                                    <input type="tel" class="form-control" th:field="*{contactTelephone}">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Délai de Livraison (jours)</label>
+                                    <input type="number" class="form-control" th:field="*{delaiLivraison}" min="0">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar -->
+                <div class="col-lg-4">
+                    <!-- Statut -->
+                    <div class="card card-round mb-4">
+                        <div class="card-header">
+                            <div class="card-title">Statut</div>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" th:field="*{actif}" id="actifSwitch">
+                                <label class="form-check-label" for="actifSwitch">Fournisseur actif</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="card card-round">
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-round">
+                                    <i class="fas fa-save me-2"></i>
+                                    <span th:text="${fournisseur?.idFournisseur != null ? 'Mettre à jour' : 'Enregistrer'}">Enregistrer</span>
+                                </button>
+                                <a th:href="@{/fournisseurs}" class="btn btn-secondary btn-round">
+                                    <i class="fas fa-times me-2"></i>Annuler
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </section>
+</body>
+</html>

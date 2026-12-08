@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Détails Fournisseur</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="page-title mb-0">
+                <i class="fas fa-truck me-2"></i>Détails du Fournisseur
+            </h4>
+            <div>
+                <a th:href="@{/fournisseurs/{id}/edit(id=${fournisseur.idFournisseur})}" class="btn btn-warning btn-round">
+                    <i class="fas fa-edit me-2"></i>Modifier
+                </a>
+                <a th:href="@{/fournisseurs}" class="btn btn-secondary btn-round">
+                    <i class="fas fa-arrow-left me-2"></i>Retour à la liste
+                </a>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Informations Générales -->
+            <div class="col-md-6">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">Informations Générales</div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th class="text-muted" style="width: 40%;">Code Fournisseur</th>
+                                <td><span class="fw-bold" th:text="${fournisseur.codeFournisseur}">-</span></td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Raison Sociale</th>
+                                <td th:text="${fournisseur.raisonSociale}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Type</th>
+                                <td th:text="${fournisseur.typeFournisseur ?: 'Non défini'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Conditions de Paiement</th>
+                                <td th:text="${fournisseur.conditionsPaiement ?: 'Non définies'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Délai de Livraison</th>
+                                <td>
+                                    <span th:if="${fournisseur.delaiLivraison != null}" 
+                                          th:text="${fournisseur.delaiLivraison} + ' jour(s)'">-</span>
+                                    <span th:unless="${fournisseur.delaiLivraison != null}" class="text-muted">Non défini</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Statut</th>
+                                <td>
+                                    <span th:class="'badge ' + (${fournisseur.actif} ? 'badge-success' : 'badge-danger')"
+                                          th:text="${fournisseur.actif} ? 'Actif' : 'Inactif'">Actif</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Adresse -->
+            <div class="col-md-6">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">Adresse</div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th class="text-muted" style="width: 40%;">Adresse</th>
+                                <td th:text="${fournisseur.adresse ?: 'Non renseignée'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Code Postal</th>
+                                <td th:text="${fournisseur.codePostal ?: '-'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Ville</th>
+                                <td th:text="${fournisseur.ville ?: '-'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Pays</th>
+                                <td th:text="${fournisseur.pays ?: '-'}">-</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact -->
+            <div class="col-md-6">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">Contact</div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th class="text-muted" style="width: 40%;">Nom du Contact</th>
+                                <td th:text="${fournisseur.contactNom ?: 'Non renseigné'}">-</td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Email</th>
+                                <td>
+                                    <a th:if="${fournisseur.contactEmail}" 
+                                       th:href="'mailto:' + ${fournisseur.contactEmail}" 
+                                       th:text="${fournisseur.contactEmail}">-</a>
+                                    <span th:unless="${fournisseur.contactEmail}" class="text-muted">Non renseigné</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th class="text-muted">Téléphone</th>
+                                <td>
+                                    <a th:if="${fournisseur.contactTelephone}" 
+                                       th:href="'tel:' + ${fournisseur.contactTelephone}" 
+                                       th:text="${fournisseur.contactTelephone}">-</a>
+                                    <span th:unless="${fournisseur.contactTelephone}" class="text-muted">Non renseigné</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Consultations Proforma - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Consultations Proforma</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Consultations Proforma</a></li>
+                </ul>
+            </div>
+
+            <!-- Messages flash -->
+            <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${successMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${errorMessage}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="d-flex align-items-center">
+                                <h4 class="card-title">Liste des consultations</h4>
+                                <a th:href="@{/consultations-proforma/nouvelle}" 
+                                   class="btn btn-primary btn-round ms-auto"
+                                   sec:authorize="hasAnyRole('ACHETEUR', 'RESP_ACHAT', 'DIRECTEUR_ACHATS', 'ADMIN')">
+                                    <i class="fa fa-plus"></i> Nouvelle consultation
+                                </a>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Filtres -->
+                            <div class="row mb-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">Statut</label>
+                                    <select id="filtreStatut" class="form-select">
+                                        <option value="">Tous</option>
+                                        <option value="EN_COURS">En cours</option>
+                                        <option value="CLOTUREE">Clôturée</option>
+                                        <option value="VALIDEE">Validée</option>
+                                        <option value="ANNULEE">Annulée</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Date début</label>
+                                    <input type="date" id="dateDebut" class="form-control">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Date fin</label>
+                                    <input type="date" id="dateFin" class="form-control">
+                                </div>
+                                <div class="col-md-3 d-flex align-items-end">
+                                    <button type="button" class="btn btn-secondary" onclick="filtrer()">
+                                        <i class="fa fa-filter"></i> Filtrer
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Tableau -->
+                            <div class="table-responsive">
+                                <table id="tableConsultations" class="display table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>N° Consultation</th>
+                                            <th>N° DA</th>
+                                            <th>Date limite</th>
+                                            <th>Fournisseurs</th>
+                                            <th>Proformas reçus</th>
+                                            <th>Statut</th>
+                                            <th>Moins-disant</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="consultation : ${consultations}">
+                                            <td>
+                                                <a th:href="@{/consultations-proforma/{id}(id=${consultation.idConsultation})}"
+                                                   th:text="${consultation.numeroConsultation}"></a>
+                                            </td>
+                                            <td>
+                                                <a th:if="${consultation.demandeAchat != null}"
+                                                   th:href="@{/demandes-achat/{id}(id=${consultation.demandeAchat.idDemandeAchat})}"
+                                                   th:text="${consultation.demandeAchat.numeroDa}"></a>
+                                                <span th:unless="${consultation.demandeAchat != null}">-</span>
+                                            </td>
+                                            <td th:text="${consultation.dateLimiteReponse != null ? #temporals.format(consultation.dateLimiteReponse, 'dd/MM/yyyy') : '-'}"></td>
+                                            <td th:text="${consultation.nbFournisseursConsultes ?: 0}"></td>
+                                            <td>
+                                                <span th:text="${consultation.nbReponsesRecues ?: 0}"></span>
+                                                /
+                                                <span th:text="${consultation.nbFournisseursConsultes ?: 0}"></span>
+                                            </td>
+                                            <td>
+                                                <span th:class="${'badge ' + 
+                                                    (consultation.statut == 'EN_COURS' ? 'bg-info' : 
+                                                    (consultation.statut == 'CLOTUREE' ? 'bg-warning' : 
+                                                    (consultation.statut == 'VALIDEE' ? 'bg-success' : 'bg-secondary')))}"
+                                                      th:text="${consultation.statut}"></span>
+                                            </td>
+                                            <td>-</td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a th:href="@{/consultations-proforma/{id}(id=${consultation.idConsultation})}" 
+                                                       class="btn btn-sm btn-info" title="Voir">
+                                                        <i class="fa fa-eye"></i>
+                                                    </a>
+                                                    <a th:if="${consultation.statut == 'EN_COURS'}"
+                                                       th:href="@{/consultations-proforma/{id}/proformas/nouveau(id=${consultation.idConsultation})}" 
+                                                       class="btn btn-sm btn-primary" title="Ajouter proforma">
+                                                        <i class="fa fa-plus"></i>
+                                                    </a>
+                                                    <form th:if="${consultation.statut == 'EN_COURS' and (consultation.nbReponsesRecues ?: 0) >= 1}"
+                                                          th:action="@{/consultations-proforma/{id}/cloturer(id=${consultation.idConsultation})}"
+                                                          method="post" style="display: inline;"
+                                                          onsubmit="return confirm('Voulez-vous clôturer cette consultation ?');">
+                                                        <button type="submit" class="btn btn-sm btn-warning" title="Clôturer">
+                                                            <i class="fa fa-lock"></i>
+                                                        </button>
+                                                    </form>
+                                                    <a th:if="${consultation.statut == 'CLOTUREE'}"
+                                                       th:href="@{/consultations-proforma/{id}/comparatif(id=${consultation.idConsultation})}" 
+                                                       class="btn btn-sm btn-success" title="Comparatif">
+                                                        <i class="fa fa-balance-scale"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<th:block layout:fragment="extraJs">
+<script th:inline="none">
+    $(document).ready(function() {
+        $('#tableConsultations').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+            },
+            order: [[2, 'desc']],
+            pageLength: 10
+        });
+    });
+
+    function filtrer() {
+        const statut = $('#filtreStatut').val();
+        const dateDebut = $('#dateDebut').val();
+        const dateFin = $('#dateFin').val();
+        
+        let url = '/consultations-proforma?';
+        if (statut) url += 'statut=' + statut + '&';
+        if (dateDebut) url += 'dateDebut=' + dateDebut + '&';
+        if (dateFin) url += 'dateFin=' + dateFin;
+        
+        window.location.href = url;
+    }
+</script>
+</th:block>
+</body>
+</html>

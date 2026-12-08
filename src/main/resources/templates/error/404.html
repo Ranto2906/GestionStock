@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page Non Trouvée - Gestion Stock</title>
+    
+    <!-- CSS Files -->
+    <link rel="stylesheet" href="/assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/assets/css/kaiadmin.min.css">
+
+    <style>
+        body {
+            background: #f5f7fb;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .error-card {
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        .error-code {
+            font-size: 150px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #1572B8 0%, #0d47a1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="card error-card">
+        <div class="card-body p-5">
+            <div class="error-code">404</div>
+            <h3 class="mt-3 mb-2">Page Non Trouvée</h3>
+            <p class="text-muted">
+                La page que vous recherchez n'existe pas ou a été déplacée.
+            </p>
+            
+            <div class="mt-4">
+                <a href="javascript:history.back()" class="btn btn-secondary me-2">
+                    <i class="fas fa-arrow-left me-2"></i>Retour
+                </a>
+                <a th:href="@{/}" class="btn btn-primary">
+                    <i class="fas fa-home me-2"></i>Accueil
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

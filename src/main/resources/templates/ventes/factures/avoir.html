@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Créer un avoir</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-undo me-2"></i>Créer un avoir
+            </h1>
+            <a th:href="@{/ventes/factures/{id}(id=${facture.idFactureClient})}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour
+            </a>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Formulaire d'avoir -->
+            <div class="col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-warning">Nouvel avoir sur facture</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Un avoir est un document comptable qui vient réduire le montant dû par le client.
+                            Il peut être créé pour corriger une erreur, un retour de marchandise, un geste commercial, etc.
+                        </div>
+
+                        <form th:action="@{/ventes/factures/{id}/creer-avoir(id=${facture.idFactureClient})}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label" for="montant">Montant de l'avoir *</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" id="montant" name="montant" 
+                                           min="0.01" step="0.01" 
+                                           th:max="${facture.montantTtc}" required />
+                                    <span class="input-group-text">Ar</span>
+                                </div>
+                                <small class="text-muted">
+                                    Montant maximum: <strong th:text="${#numbers.formatDecimal(facture.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></strong>
+                                </small>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label" for="motif">Motif de l'avoir *</label>
+                                <select class="form-select" id="motifSelect" onchange="updateMotif()">
+                                    <option value="">Sélectionner un motif...</option>
+                                    <option value="Retour de marchandise">Retour de marchandise</option>
+                                    <option value="Erreur de facturation">Erreur de facturation</option>
+                                    <option value="Produit défectueux">Produit défectueux</option>
+                                    <option value="Geste commercial">Geste commercial</option>
+                                    <option value="Autre">Autre (préciser)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label" for="motifTexte">Détail du motif *</label>
+                                <textarea class="form-control" id="motifTexte" name="motif" rows="3" required 
+                                          placeholder="Décrivez précisément la raison de l'avoir..."></textarea>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-warning btn-lg">
+                                    <i class="fas fa-undo me-1"></i>Créer l'avoir
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Résumé de la facture -->
+            <div class="col-lg-6">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Facture <span th:text="${facture.numeroFacture}"></span></h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <strong>Client:</strong> <span th:text="${facture.client?.raisonSociale}"></span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Date facture:</strong> 
+                            <span th:text="${facture.dateFacture != null ? #temporals.format(facture.dateFacture, 'dd/MM/yyyy') : '-'}"></span>
+                        </div>
+                        <div class="mb-3">
+                            <strong>Statut:</strong>
+                            <span class="badge" 
+                                  th:classappend="${facture.statut == 'EMISE' ? 'bg-primary' : 
+                                                  (facture.statut == 'PAYEE_PARTIELLEMENT' ? 'bg-warning' : 
+                                                  (facture.statut == 'PAYEE' ? 'bg-success' : 'bg-secondary'))}"
+                                  th:text="${facture.statut}"></span>
+                        </div>
+                        <hr/>
+                        <table class="table table-sm">
+                            <tr>
+                                <td>Montant HT:</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(facture.montantHt ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                            </tr>
+                            <tr>
+                                <td>TVA:</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(facture.montantTva ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                            </tr>
+                            <tr class="table-primary fs-5">
+                                <td><strong>Montant TTC:</strong></td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(facture.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                            </tr>
+                            <tr class="text-success">
+                                <td>Déjà payé:</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(facture.montantPaye ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Lignes de la facture -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Articles facturés</h6>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Article</th>
+                                    <th class="text-center">Qté</th>
+                                    <th class="text-end">Montant</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="ligne : ${lignes}">
+                                    <td>
+                                        <span th:text="${ligne.article?.designation}"></span>
+                                        <br/><small class="text-muted" th:text="${ligne.article?.codeArticle}"></small>
+                                    </td>
+                                    <td class="text-center" th:text="${ligne.quantite}"></td>
+                                    <td class="text-end" th:text="${#numbers.formatDecimal(ligne.montantHt ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+    function updateMotif() {
+        var select = document.getElementById('motifSelect');
+        var textarea = document.getElementById('motifTexte');
+        if (select.value && select.value !== 'Autre') {
+            textarea.value = select.value;
+        } else if (select.value === 'Autre') {
+            textarea.value = '';
+            textarea.focus();
+        }
+    }
+</script>
+</th:block>
+</body>
+</html>

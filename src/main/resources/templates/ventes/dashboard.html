@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Tableau de bord Ventes</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-chart-line me-2"></i>Tableau de bord Ventes
+            </h1>
+            <div>
+                <a th:href="@{/ventes/devis/nouveau}" class="btn btn-primary me-2">
+                    <i class="fas fa-file-invoice me-1"></i>Nouveau Devis
+                </a>
+                <a th:href="@{/ventes/commandes/nouvelle}" class="btn btn-success">
+                    <i class="fas fa-shopping-cart me-1"></i>Nouvelle Commande
+                </a>
+            </div>
+        </div>
+
+        <!-- KPIs Commandes -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                    Commandes en cours
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${commandesEnCours}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-clipboard-list fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                    Commandes livrées
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${commandesLivrees}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Commandes en retard
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${commandesEnRetard}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-exclamation-triangle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-danger shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                    Taux d'annulation
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#numbers.formatDecimal(tauxAnnulation, 1, 2)}">0</span>%
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-times-circle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KPIs Financiers -->
+        <div class="row mb-4">
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                    Total Facturé
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#numbers.formatDecimal(totalFactures, 0, 'COMMA', 2, 'POINT')}">0</span> Ar
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-file-invoice-dollar fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                    Total Encaissé
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#numbers.formatDecimal(totalPaiements, 0, 'COMMA', 2, 'POINT')}">0</span> Ar
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-money-bill-wave fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                    Créances Clients
+                                </div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span th:text="${#numbers.formatDecimal(totalCreances, 0, 'COMMA', 2, 'POINT')}">0</span> Ar
+                                </div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-hand-holding-usd fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Backlog et Devis -->
+        <div class="row mb-4">
+            <!-- Backlog -->
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-clock me-2"></i>Backlog (Commandes à livrer)
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-6 text-center">
+                                <div class="h2 mb-0 text-primary" th:text="${nombreCommandesBacklog}">0</div>
+                                <div class="text-muted">Commandes</div>
+                            </div>
+                            <div class="col-6 text-center">
+                                <div class="h4 mb-0 text-success">
+                                    <span th:text="${#numbers.formatDecimal(montantBacklog, 0, 'COMMA', 0, 'POINT')}">0</span> Ar
+                                </div>
+                                <div class="text-muted">Montant</div>
+                            </div>
+                        </div>
+                        <hr>
+                        <a th:href="@{/ventes/commandes(statut='VALIDEE')}" class="btn btn-sm btn-primary">
+                            Voir les commandes à traiter
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Devis -->
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-file-alt me-2"></i>État des Devis
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="h3 mb-0 text-secondary" th:text="${devisBrouillon}">0</div>
+                                <div class="text-muted small">Brouillons</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="h3 mb-0 text-info" th:text="${devisEnvoyes}">0</div>
+                                <div class="text-muted small">En attente</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="h3 mb-0 text-success" th:text="${devisAcceptes}">0</div>
+                                <div class="text-muted small">Acceptés</div>
+                            </div>
+                        </div>
+                        <hr>
+                        <a th:href="@{/ventes/devis}" class="btn btn-sm btn-primary">
+                            Gérer les devis
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Livraisons et Clients -->
+        <div class="row">
+            <!-- Livraisons -->
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-truck me-2"></i>Livraisons
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-6">
+                                <div class="h3 mb-0 text-warning" th:text="${livraisonsEnPreparation}">0</div>
+                                <div class="text-muted">En préparation</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="h3 mb-0 text-info" th:text="${livraisonsEnCours}">0</div>
+                                <div class="text-muted">En cours</div>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <a th:href="@{/ventes/livraisons/picking}" class="btn btn-sm btn-warning">
+                                <i class="fas fa-box-open me-1"></i>Picking
+                            </a>
+                            <a th:href="@{/ventes/livraisons}" class="btn btn-sm btn-primary">
+                                Toutes les livraisons
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accès rapides -->
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-bolt me-2"></i>Accès Rapides
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <a th:href="@{/clients}" class="btn btn-outline-primary btn-block w-100">
+                                    <i class="fas fa-users me-2"></i>Clients
+                                    <span class="badge bg-primary" th:text="${clientsActifs}">0</span>
+                                </a>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <a th:href="@{/ventes/factures}" class="btn btn-outline-success btn-block w-100">
+                                    <i class="fas fa-file-invoice me-2"></i>Factures
+                                </a>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <a th:href="@{/ventes/paiements}" class="btn btn-outline-info btn-block w-100">
+                                    <i class="fas fa-money-check-alt me-2"></i>Paiements
+                                </a>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <a th:href="@{/ventes/factures/impayees}" class="btn btn-outline-warning btn-block w-100">
+                                    <i class="fas fa-exclamation-circle me-2"></i>Impayés
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

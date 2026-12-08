@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title>Variations de Coût - Gestion Stock</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h2 class="page-title">
+                    <i class="fas fa-chart-line text-warning me-2"></i>
+                    Rapport des Variations de Coût
+                </h2>
+                <p class="text-muted mb-0">
+                    Analyse des variations significatives du coût unitaire moyen pondéré
+                </p>
+            </div>
+            <div class="page-actions">
+                <a th:href="@{/stocks/rapports}" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-arrow-left me-1"></i> Retour
+                </a>
+                <button type="button" class="btn btn-success" onclick="exporterExcel()">
+                    <i class="fas fa-file-excel me-1"></i> Exporter Excel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form th:action="@{/stocks/rapports/variations-cout}" method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Période</label>
+                    <div class="input-group">
+                        <select name="mois" class="form-select">
+                            <option th:each="m : ${#numbers.sequence(1,12)}"
+                                    th:value="${m}"
+                                    th:text="${nomsMois[m]}"
+                                    th:selected="${m == mois}"></option>
+                        </select>
+                        <select name="annee" class="form-select">
+                            <option th:each="a : ${#numbers.sequence(2020, 2030)}"
+                                    th:value="${a}" th:text="${a}"
+                                    th:selected="${a == annee}"></option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Seuil variation (%)</label>
+                    <select name="seuil" class="form-select">
+                        <option value="5" th:selected="${seuil == 5}">5%</option>
+                        <option value="10" th:selected="${seuil == 10}">10%</option>
+                        <option value="15" th:selected="${seuil == 15}">15%</option>
+                        <option value="20" th:selected="${seuil == 20}">20%</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Famille article</label>
+                    <select name="famille" class="form-select">
+                        <option value="">Toutes les familles</option>
+                        <option th:each="f : ${familles}"
+                                th:value="${f.id}"
+                                th:text="${f.nom}"
+                                th:selected="${f.id == familleId}"></option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Sens</label>
+                    <select name="sens" class="form-select">
+                        <option value="">Tous</option>
+                        <option value="HAUSSE" th:selected="${sens == 'HAUSSE'}">Hausses uniquement</option>
+                        <option value="BAISSE" th:selected="${sens == 'BAISSE'}">Baisses uniquement</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-filter me-1"></i> Filtrer
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- KPIs Variations -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-1">Articles analysés</h6>
+                    <h3 class="mb-0" th:text="${stats?.nombreArticles ?: 0}">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-danger">
+                <div class="card-body text-center">
+                    <h6 class="text-danger mb-1">
+                        <i class="fas fa-arrow-up me-1"></i>Hausses
+                    </h6>
+                    <h3 class="mb-0 text-danger" th:text="${stats?.nombreHausses ?: 0}">0</h3>
+                    <small class="text-muted" th:text="|Moy: ${#numbers.formatDecimal(stats?.moyenneHausse ?: 0, 1, 2)}%|"></small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <h6 class="text-success mb-1">
+                        <i class="fas fa-arrow-down me-1"></i>Baisses
+                    </h6>
+                    <h3 class="mb-0 text-success" th:text="${stats?.nombreBaisses ?: 0}">0</h3>
+                    <small class="text-muted" th:text="|Moy: ${#numbers.formatDecimal(stats?.moyenneBaisse ?: 0, 1, 2)}%|"></small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <h6 class="text-warning mb-1">
+                        <i class="fas fa-exclamation-triangle me-1"></i>Variations critiques
+                    </h6>
+                    <h3 class="mb-0 text-warning" th:text="${stats?.nombreCritiques ?: 0}">0</h3>
+                    <small class="text-muted">&gt; 20%</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Graphique évolution -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="mb-0">
+                <i class="fas fa-chart-area me-2"></i>Évolution des coûts sur 12 mois
+            </h6>
+        </div>
+        <div class="card-body">
+            <canvas id="chartEvolutionCouts" height="100"></canvas>
+        </div>
+    </div>
+
+    <!-- Tableau des variations -->
+    <div class="card">
+        <div class="card-header">
+            <h6 class="mb-0">
+                <i class="fas fa-list me-2"></i>Détail des variations
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="tableVariations" class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Code Article</th>
+                            <th>Désignation</th>
+                            <th>Famille</th>
+                            <th class="text-end">Coût M-1</th>
+                            <th class="text-end">Coût Actuel</th>
+                            <th class="text-end">Variation</th>
+                            <th class="text-end">%</th>
+                            <th class="text-center">Sens</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="v : ${variations}" th:with="classe=${v.pctVariation > 0 ? 'table-danger-light' : 'table-success-light'}"
+                            th:classappend="${Math.abs(v.pctVariation) > 20} ? 'table-warning' : ''">
+                            <td>
+                                <a th:href="@{/articles/{id}(id=${v.articleId})}" class="fw-medium text-primary">
+                                    <th:block th:text="${v.codeArticle}">ART001</th:block>
+                                </a>
+                            </td>
+                            <td th:text="${v.designation}">Désignation article</td>
+                            <td th:text="${v.familleNom}">Famille</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(v.coutPrecedent, 1, 2)}">0.00</td>
+                            <td class="text-end fw-medium" th:text="${#numbers.formatDecimal(v.coutActuel, 1, 2)}">0.00</td>
+                            <td class="text-end" th:classappend="${v.variation > 0 ? 'text-danger' : 'text-success'}">
+                                <span th:text="${v.variation > 0 ? '+' : ''}"></span>
+                                <th:block th:text="${#numbers.formatDecimal(v.variation, 1, 2)}">0.00</th:block>
+                            </td>
+                            <td class="text-end fw-bold" th:classappend="${v.pctVariation > 0 ? 'text-danger' : 'text-success'}">
+                                <span th:text="${v.pctVariation > 0 ? '+' : ''}"></span>
+                                <th:block th:text="${#numbers.formatDecimal(v.pctVariation, 1, 2)}">0.00</th:block>%
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${v.pctVariation > 0}" class="badge bg-danger">
+                                    <i class="fas fa-arrow-up me-1"></i>Hausse
+                                </span>
+                                <span th:if="${v.pctVariation < 0}" class="badge bg-success">
+                                    <i class="fas fa-arrow-down me-1"></i>Baisse
+                                </span>
+                                <span th:if="${v.pctVariation == 0}" class="badge bg-secondary">
+                                    <i class="fas fa-minus me-1"></i>Stable
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <a th:href="@{/stocks/rapports/ecarts/article/{id}(id=${v.articleId})}" 
+                                   class="btn btn-sm btn-outline-info" title="Historique">
+                                    <i class="fas fa-history"></i>
+                                </a>
+                                <a th:href="@{/stocks/articles/{id}/mouvements(id=${v.articleId})}" 
+                                   class="btn btn-sm btn-outline-primary" title="Mouvements">
+                                    <i class="fas fa-exchange-alt"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Message si aucune donnée -->
+            <div th:if="${variations == null or #lists.isEmpty(variations)}" class="alert alert-info text-center">
+                <i class="fas fa-info-circle me-2"></i>
+                Aucune variation de coût significative sur cette période
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script th:inline="none">
+        $(document).ready(function() {
+            // DataTable
+            $('#tableVariations').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+                },
+                order: [[6, 'desc']], // Tri par % variation décroissant
+                pageLength: 25
+            });
+        });
+    </script>
+    <script th:inline="javascript">
+        $(document).ready(function() {
+            // Graphique évolution
+            var evolutionData = /*[[${evolutionData}]]*/ [];
+            if (evolutionData && evolutionData.length > 0) {
+                var ctx = document.getElementById('chartEvolutionCouts').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: evolutionData.map(d => d.periode),
+                        datasets: [{
+                            label: 'Coût moyen global',
+                            data: evolutionData.map(d => d.coutMoyen),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }, {
+                            label: 'Variation (%)',
+                            data: evolutionData.map(d => d.variation),
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'transparent',
+                            borderDash: [5, 5],
+                            yAxisID: 'y1'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                title: {
+                                    display: true,
+                                    text: 'Coût (Ar)'
+                                }
+                            },
+                            y1: {
+                                type: 'linear',
+                                display: true,
+                                position: 'right',
+                                title: {
+                                    display: true,
+                                    text: 'Variation (%)'
+                                },
+                                grid: {
+                                    drawOnChartArea: false
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        
+        function exporterExcel() {
+            window.location.href = '[[@{/stocks/rapports/variations-cout/export}]]' + 
+                '?mois=' + $('[name="mois"]').val() + 
+                '&annee=' + $('[name="annee"]').val() +
+                '&seuil=' + $('[name="seuil"]').val();
+        }
+    </script>
+</th:block>
+
+<style th:inline="css">
+    .table-danger-light {
+        background-color: rgba(220, 53, 69, 0.05) !important;
+    }
+    .table-success-light {
+        background-color: rgba(25, 135, 84, 0.05) !important;
+    }
+</style>
+
+</body>
+</html>

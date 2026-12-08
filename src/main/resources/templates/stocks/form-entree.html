@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Entrée de Stock</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-plus-circle text-success me-2"></i>Nouvelle Entrée de Stock
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/stocks/entree}" method="post" th:object="${entreeDTO}">
+                            <!-- Type de mouvement -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Type d'entrée *</label>
+                                <select th:field="*{typeMouvement}" class="form-select" required>
+                                    <option value="">-- Sélectionner --</option>
+                                    <option th:each="type : ${typesMouvement}" 
+                                            th:value="${type}" 
+                                            th:text="${type.libelle}">Type</option>
+                                </select>
+                                <div th:if="${#fields.hasErrors('typeMouvement')}" class="text-danger small" 
+                                     th:errors="*{typeMouvement}"></div>
+                            </div>
+
+                            <div class="row">
+                                <!-- Article -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Article *</label>
+                                    <select th:field="*{articleId}" class="form-select" id="articleSelect" required>
+                                        <option value="">-- Sélectionner un article --</option>
+                                        <option th:each="article : ${articles}" 
+                                                th:value="${article.idArticle}" 
+                                                th:text="${article.codeArticle + ' - ' + article.designation}"
+                                                th:data-unite="${article.uniteStock}"
+                                                th:data-famille="${article.familleArticle?.nom}">Article</option>
+                                    </select>
+                                    <div th:if="${#fields.hasErrors('articleId')}" class="text-danger small" 
+                                         th:errors="*{articleId}"></div>
+                                </div>
+
+                                <!-- Dépôt -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Dépôt *</label>
+                                    <select th:field="*{depotId}" class="form-select" id="depotSelect" required>
+                                        <option value="">-- Sélectionner un dépôt --</option>
+                                        <option th:each="depot : ${depots}" 
+                                                th:value="${depot.idDepot}" 
+                                                th:text="${depot.nom}">Dépôt</option>
+                                    </select>
+                                    <div th:if="${#fields.hasErrors('depotId')}" class="text-danger small" 
+                                         th:errors="*{depotId}"></div>
+                                </div>
+                            </div>
+
+                            <!-- Emplacement -->
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Emplacement *</label>
+                                <select th:field="*{emplacementId}" class="form-select" id="emplacementSelect" required>
+                                    <option value="">-- Sélectionner un emplacement --</option>
+                                    <option th:each="emp : ${emplacements}" 
+                                            th:value="${emp.idEmplacement}" 
+                                            th:text="${emp.codeEmplacement + ' - ' + (emp.zone ?: '')}">Emplacement</option>
+                                </select>
+                                <div th:if="${#fields.hasErrors('emplacementId')}" class="text-danger small" 
+                                     th:errors="*{emplacementId}"></div>
+                            </div>
+
+                            <div class="row">
+                                <!-- Quantité -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Quantité *</label>
+                                    <div class="input-group">
+                                        <input type="number" step="0.0001" min="0.0001" th:field="*{quantite}" 
+                                               class="form-control" placeholder="0.00" required>
+                                        <span class="input-group-text" id="uniteStock">-</span>
+                                    </div>
+                                    <div th:if="${#fields.hasErrors('quantite')}" class="text-danger small" 
+                                         th:errors="*{quantite}"></div>
+                                </div>
+
+                                <!-- Coût unitaire -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Coût unitaire *</label>
+                                    <div class="input-group">
+                                        <input type="number" step="0.01" min="0" th:field="*{coutUnitaire}" 
+                                               class="form-control" placeholder="0.00" required>
+                                        <span class="input-group-text">MGA</span>
+                                    </div>
+                                    <div th:if="${#fields.hasErrors('coutUnitaire')}" class="text-danger small" 
+                                         th:errors="*{coutUnitaire}"></div>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+                            <h6 class="mb-3"><i class="fas fa-tag me-2"></i>Informations Lot</h6>
+
+                            <div class="row">
+                                <!-- Numéro de lot -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Numéro de lot</label>
+                                    <input type="text" th:field="*{numeroLot}" class="form-control" 
+                                           placeholder="Ex: LOT-2026-001">
+                                    <small class="text-muted">Obligatoire si traçabilité lot activée</small>
+                                </div>
+
+                                <!-- Numéro de série -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Numéro de série</label>
+                                    <input type="text" th:field="*{numeroSerie}" class="form-control" 
+                                           placeholder="Ex: SN-12345">
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <!-- Date de fabrication -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Date de fabrication</label>
+                                    <input type="date" th:field="*{dateFabrication}" class="form-control">
+                                </div>
+
+                                <!-- Date de péremption -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Date de péremption (DLC/DLUO)</label>
+                                    <input type="date" th:field="*{datePeremption}" class="form-control">
+                                    <small class="text-muted">Obligatoire si DLC/DLUO activée</small>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+                            <h6 class="mb-3"><i class="fas fa-file-alt me-2"></i>Références</h6>
+
+                            <div class="row">
+                                <!-- Référence document -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Référence document</label>
+                                    <input type="text" th:field="*{referenceDocument}" class="form-control" 
+                                           placeholder="Ex: BR-2026-001, BC-001">
+                                </div>
+
+                                <!-- Origine -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Origine</label>
+                                    <select th:field="*{origine}" class="form-select">
+                                        <option value="">-- Sélectionner --</option>
+                                        <option value="RECEPTION">Réception fournisseur</option>
+                                        <option value="RETOUR_CLIENT">Retour client</option>
+                                        <option value="TRANSFERT">Transfert</option>
+                                        <option value="INVENTAIRE">Inventaire</option>
+                                        <option value="PRODUCTION">Production</option>
+                                        <option value="AUTRE">Autre</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Commentaire -->
+                            <div class="mb-3">
+                                <label class="form-label">Commentaire</label>
+                                <textarea th:field="*{commentaire}" class="form-control" rows="2" 
+                                          placeholder="Observations..."></textarea>
+                            </div>
+
+                            <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-4">
+                                <a th:href="@{/stocks}" class="btn btn-secondary btn-round">
+                                    <i class="fas fa-times me-2"></i>Annuler
+                                </a>
+                                <button type="submit" class="btn btn-success btn-round">
+                                    <i class="fas fa-check me-2"></i>Enregistrer l'entrée
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panneau d'information -->
+            <div class="col-md-4">
+                <div class="card card-round bg-light">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-info-circle me-2"></i>Information Stock
+                        </div>
+                    </div>
+                    <div class="card-body" id="infoStock">
+                        <p class="text-muted text-center">
+                            Sélectionnez un article et un dépôt pour voir le stock actuel
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card card-round mt-3">
+                    <div class="card-header bg-success text-white">
+                        <div class="card-title">
+                            <i class="fas fa-lightbulb me-2"></i>Aide
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <ul class="mb-0">
+                            <li class="mb-2">Le <strong>coût unitaire</strong> sera utilisé pour la valorisation FIFO et le calcul du CMUP</li>
+                            <li class="mb-2">Le <strong>numéro de lot</strong> est obligatoire pour les articles avec traçabilité</li>
+                            <li class="mb-2">La <strong>date de péremption</strong> est utilisée pour la méthode FEFO</li>
+                            <li>Après validation, le CMUP sera automatiquement recalculé</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script th:inline="javascript">
+            $(document).ready(function() {
+                // Mise à jour de l'unité de stock quand l'article change
+                $('#articleSelect').change(function() {
+                    var unite = $(this).find(':selected').data('unite');
+                    $('#uniteStock').text(unite || '-');
+                    updateStockInfo();
+                });
+
+                // Charger les emplacements quand le dépôt change
+                $('#depotSelect').change(function() {
+                    var depotId = $(this).val();
+                    if (depotId) {
+                        $.get('/stocks/api/emplacements', {depotId: depotId}, function(data) {
+                            var select = $('#emplacementSelect');
+                            select.empty().append('<option value="">-- Sélectionner --</option>');
+                            $.each(data, function(i, emp) {
+                                select.append('<option value="' + emp.idEmplacement + '">' + 
+                                    emp.codeEmplacement + ' - ' + (emp.zone || '') + '</option>');
+                            });
+                        });
+                    }
+                    updateStockInfo();
+                });
+
+                function updateStockInfo() {
+                    var articleId = $('#articleSelect').val();
+                    var depotId = $('#depotSelect').val();
+                    
+                    if (articleId && depotId) {
+                        $.get('/stocks/api/stock-disponible', {articleId: articleId, depotId: depotId}, function(quantite) {
+                            $.get('/stocks/api/cmup', {articleId: articleId, depotId: depotId}, function(cmup) {
+                                $('#infoStock').html(
+                                    '<div class="text-center">' +
+                                    '<h4 class="text-primary">' + parseFloat(quantite).toFixed(2) + ' ' + ($('#articleSelect').find(':selected').data('unite') || '') + '</h4>' +
+                                    '<p class="mb-1">Stock disponible</p>' +
+                                    '<hr>' +
+                                    '<h5 class="text-info">' + parseFloat(cmup).toFixed(2) + ' MGA</h5>' +
+                                    '<p class="mb-0">CMUP actuel</p>' +
+                                    '</div>'
+                                );
+                            });
+                        });
+                    }
+                }
+            });
+        </script>
+    </th:block>
+</body>
+</html>

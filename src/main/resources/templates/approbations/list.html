@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Approbations - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Approbations en attente</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Approbations</a></li>
+                </ul>
+            </div>
+
+            <!-- Onglets -->
+            <ul class="nav nav-pills mb-3" id="approbationTabs">
+                <li class="nav-item">
+                    <a class="nav-link active" data-bs-toggle="pill" href="#demandes">
+                        <i class="fa fa-file-alt"></i> Demandes d'achat
+                        <span class="badge bg-warning ms-1" th:text="${countDA}">0</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" data-bs-toggle="pill" href="#commandes">
+                        <i class="fa fa-shopping-cart"></i> Bons de commande
+                        <span class="badge bg-info ms-1" th:text="${countBC}">0</span>
+                    </a>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- Tab Demandes d'achat -->
+                <div class="tab-pane fade show active" id="demandes">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Demandes d'achat à approuver</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table id="tableDA" class="display table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>N° DA</th>
+                                            <th>Demandeur</th>
+                                            <th>Département</th>
+                                            <th>Montant estimé</th>
+                                            <th>Niveau requis</th>
+                                            <th>Urgence</th>
+                                            <th>Date</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="da : ${demandesEnAttente}">
+                                            <td>
+                                                <a th:href="@{/demandes-achat/{id}(id=${da.idDemandeAchat})}"
+                                                   th:text="${da.numeroDa}"></a>
+                                            </td>
+                                            <td th:text="${da.demandeur?.username ?: 'N/A'}"></td>
+                                            <td th:text="${da.departement?.nomDepartement ?: 'N/A'}"></td>
+                                            <td th:text="${da.montantEstime != null ? #numbers.formatDecimal(da.montantEstime, 0, 'COMMA', 0, 'POINT') + ' MGA' : 'N/A'}"></td>
+                                            <td>
+                                                <span class="badge bg-info">N1</span>
+                                            </td>
+                                            <td>
+                                                <span th:class="${'badge ' + 
+                                                    (da.priorite == 'TRES_URGENT' ? 'bg-danger' : 
+                                                    (da.priorite == 'URGENT' ? 'bg-warning' : 'bg-secondary'))}"
+                                                      th:text="${da.priorite ?: 'NORMALE'}"></span>
+                                            </td>
+                                            <td th:text="${da.createdAt != null ? #temporals.format(da.createdAt, 'dd/MM/yyyy') : 'N/A'}"></td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <a th:href="@{/approbations/demande/{id}(id=${da.idDemandeAchat})}" 
+                                                       class="btn btn-sm btn-info" title="Détails">
+                                                        <i class="fa fa-eye"></i>
+                                                    </a>
+                                                    <form th:action="@{/approbations/demande/{id}/approuver(id=${da.idDemandeAchat})}" method="post" style="display:inline;">
+                                                        <button type="submit" class="btn btn-sm btn-success" title="Approuver">
+                                                            <i class="fa fa-check"></i>
+                                                        </button>
+                                                    </form>
+                                                    <button type="button" class="btn btn-sm btn-danger"
+                                                            th:attr="data-id=${da.idDemandeAchat}"
+                                                            onclick="showRejectModal(this.getAttribute('data-id'))"
+                                                            title="Rejeter">
+                                                        <i class="fa fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Bons de commande -->
+                <div class="tab-pane fade" id="commandes">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Bons de commande à approuver</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table id="tableBC" class="display table table-striped table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>N° BC</th>
+                                            <th>Fournisseur</th>
+                                            <th>Montant TTC</th>
+                                            <th>DA associée</th>
+                                            <th>Créé par</th>
+                                            <th>Date</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="bc : ${bcsEnAttente}">
+                                            <td>
+                                                <a th:href="@{/bons-commande/{id}(id=${bc.idBonCommande})}"
+                                                   th:text="${bc.numeroBc}"></a>
+                                            </td>
+                                            <td th:text="${bc.fournisseur?.raisonSociale ?: 'N/A'}"></td>
+                                            <td th:text="${bc.montantTotal != null ? #numbers.formatDecimal(bc.montantTotal, 0, 'COMMA', 0, 'POINT') + ' MGA' : 'N/A'}"></td>
+                                            <td>
+                                                <a th:if="${bc.demandeAchat != null}" 
+                                                   th:href="@{/demandes-achat/{id}(id=${bc.demandeAchat.idDemandeAchat})}"
+                                                   th:text="${bc.demandeAchat.numeroDa}"></a>
+                                                <span th:unless="${bc.demandeAchat != null}">-</span>
+                                            </td>
+                                            <td th:text="${bc.validePar?.username ?: 'N/A'}"></td>
+                                            <td th:text="${bc.createdAt != null ? #temporals.format(bc.createdAt, 'dd/MM/yyyy') : 'N/A'}"></td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <a th:href="@{/bons-commande/{id}(id=${bc.idBonCommande})}" 
+                                                       class="btn btn-sm btn-info" title="Détails">
+                                                        <i class="fa fa-eye"></i>
+                                                    </a>
+                                                    <form th:action="@{/approbations/bc/{id}/approuver(id=${bc.idBonCommande})}" method="post" style="display:inline;">
+                                                        <button type="submit" class="btn btn-sm btn-success" title="Approuver">
+                                                            <i class="fa fa-check"></i>
+                                                        </button>
+                                                    </form>
+                                                    <button type="button" class="btn btn-sm btn-danger"
+                                                            th:attr="data-id=${bc.idBonCommande}"
+                                                            onclick="showRejectBCModal(this.getAttribute('data-id'))"
+                                                            title="Rejeter">
+                                                        <i class="fa fa-times"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seuils d'approbation -->
+            <div class="row mt-3">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Seuils d'approbation</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Niveau</th>
+                                            <th>Montant max</th>
+                                            <th>Rôle requis</th>
+                                            <th>Description</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><span class="badge bg-info">N1</span></td>
+                                            <td>1 000 000 MGA</td>
+                                            <td>Chef de service</td>
+                                            <td>Approbation niveau 1 pour les petits achats</td>
+                                        </tr>
+                                        <tr>
+                                            <td><span class="badge bg-warning">N2</span></td>
+                                            <td>10 000 000 MGA</td>
+                                            <td>Responsable Achats / DAF</td>
+                                            <td>Approbation niveau 2 pour les achats moyens</td>
+                                        </tr>
+                                        <tr>
+                                            <td><span class="badge bg-danger">N3</span></td>
+                                            <td>> 10 000 000 MGA</td>
+                                            <td>Direction Générale</td>
+                                            <td>Approbation niveau 3 pour les achats importants</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Approbation DA -->
+<div class="modal fade" id="modalApprobationDA" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Approuver la demande</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="daIdApprobation">
+                <div class="form-group">
+                    <label class="form-label">Commentaire (optionnel)</label>
+                    <textarea id="commentaireApprobationDA" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-success" onclick="confirmerApprobationDA()">
+                    <i class="fa fa-check"></i> Approuver
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Rejet DA -->
+<div class="modal fade" id="modalRejetDA" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Rejeter la demande</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="daIdRejet">
+                <div class="form-group">
+                    <label class="form-label">Motif du rejet <span class="text-danger">*</span></label>
+                    <textarea id="motifRejetDA" class="form-control" rows="3" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-danger" onclick="confirmerRejetDA()">
+                    <i class="fa fa-times"></i> Rejeter
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="extraJs">
+<script th:inline="none">
+    $(document).ready(function() {
+        $('#tableDA, #tableBC').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+            },
+            order: [[6, 'asc']],
+            pageLength: 10
+        });
+    });
+
+    function showRejectModal(id) {
+        $('#daIdRejet').val(id);
+        $('#motifRejetDA').val('');
+        new bootstrap.Modal(document.getElementById('modalRejetDA')).show();
+    }
+
+    function confirmerRejetDA() {
+        const id = $('#daIdRejet').val();
+        const motif = $('#motifRejetDA').val();
+        
+        if (!motif.trim()) {
+            alert('Le motif de rejet est obligatoire');
+            return;
+        }
+        
+        // Soumettre le formulaire de rejet
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = '/approbations/demande/' + id + '/rejeter';
+        
+        const motifInput = document.createElement('input');
+        motifInput.type = 'hidden';
+        motifInput.name = 'motifRejet';
+        motifInput.value = motif;
+        form.appendChild(motifInput);
+        
+        // CSRF token
+        const csrfToken = document.querySelector('meta[name="_csrf"]');
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]');
+        if (csrfToken && csrfHeader) {
+            const csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = '_csrf';
+            csrfInput.value = csrfToken.content;
+            form.appendChild(csrfInput);
+        }
+        
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    function showRejectBCModal(id) {
+        const motif = prompt('Motif du rejet:');
+        if (motif && motif.trim()) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = '/approbations/bc/' + id + '/rejeter';
+            
+            const motifInput = document.createElement('input');
+            motifInput.type = 'hidden';
+            motifInput.name = 'motifRejet';
+            motifInput.value = motif;
+            form.appendChild(motifInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    }
+</script>
+</th:block>
+</body>
+</html>

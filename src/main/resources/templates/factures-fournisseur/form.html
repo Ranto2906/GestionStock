@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Nouvelle Facture Fournisseur - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Nouvelle Facture Fournisseur</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home"><a th:href="@{/}"><i class="icon-home"></i></a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a th:href="@{/factures-fournisseur}">Factures Fournisseur</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item">Nouvelle</li>
+                </ul>
+            </div>
+
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Informations de la facture</h4>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/factures-fournisseur/nouveau}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+                                <!-- Sélection de la réception -->
+                                <div class="mb-4">
+                                    <label class="form-label"><strong>Réception validée *</strong></label>
+                                    <select name="receptionId" class="form-select" required id="receptionSelect">
+                                        <option value="">-- Sélectionnez une réception --</option>
+                                        <option th:each="r : ${receptionsData}" 
+                                                th:value="${r.idReception}"
+                                                th:text="${r.numeroReception + ' - ' + r.fournisseurNom + ' (BC: ' + r.numeroBc + ')'}"
+                                                th:selected="${receptionSelectionnee != null && receptionSelectionnee.idReception == r.idReception}"
+                                                th:data-fournisseur="${r.fournisseurNom}"
+                                                th:data-bc="${r.numeroBc}"
+                                                th:data-montant="${r.montantTotal}"
+                                                th:data-tva="${r.montantTva}">
+                                        </option>
+                                    </select>
+                                    <small class="text-muted">Seules les réceptions validées sans facture sont affichées</small>
+                                </div>
+
+                                <!-- Informations de la réception sélectionnée -->
+                                <div id="receptionInfo" class="alert alert-info mb-4" style="display: none;">
+                                    <h6><i class="fa fa-info-circle"></i> Informations de la réception</h6>
+                                    <p class="mb-1"><strong>Fournisseur:</strong> <span id="infoFournisseur"></span></p>
+                                    <p class="mb-1"><strong>N° BC:</strong> <span id="infoBc"></span></p>
+                                    <p class="mb-0"><strong>Montant BC:</strong> <span id="infoMontant"></span> MGA</p>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Numéro de facture *</label>
+                                        <input type="text" name="numeroFacture" class="form-control" 
+                                               required placeholder="FAC-2026-001">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Date de facture</label>
+                                        <input type="date" name="dateFacture" class="form-control" 
+                                               th:value="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}">
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Date d'échéance</label>
+                                        <input type="date" name="dateEcheance" class="form-control" id="dateEcheance">
+                                    </div>
+                                </div>
+
+                                <hr>
+                                <h5>Montants (depuis le BC)</h5>
+                                <p class="text-muted small">Les montants sont automatiquement récupérés du Bon de Commande</p>
+
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Montant HT</label>
+                                        <div class="input-group">
+                                            <input type="number" name="montantHt" class="form-control bg-light" 
+                                                   step="0.01" min="0" id="montantHt" readonly>
+                                            <span class="input-group-text">MGA</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Montant TVA</label>
+                                        <div class="input-group">
+                                            <input type="number" name="montantTva" class="form-control bg-light" 
+                                                   step="0.01" min="0" id="montantTva" readonly>
+                                            <span class="input-group-text">MGA</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label class="form-label">Montant TTC</label>
+                                        <div class="input-group">
+                                            <input type="number" name="montantTtc" class="form-control bg-light fw-bold" 
+                                                   step="0.01" min="0" id="montantTtc" readonly>
+                                            <span class="input-group-text">MGA</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-info small">
+                                    <i class="fas fa-info-circle"></i>
+                                    <strong>Note:</strong> Le montant à payer sera défini lors de l'enregistrement du paiement.
+                                </div>
+
+                                <div class="d-flex justify-content-between mt-4">
+                                    <a th:href="@{/factures-fournisseur}" class="btn btn-secondary">
+                                        <i class="fa fa-arrow-left"></i> Annuler
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fa fa-save"></i> Créer la facture
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <!-- Aide -->
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <h4 class="card-title mb-0"><i class="fa fa-lightbulb"></i> Aide</h4>
+                        </div>
+                        <div class="card-body">
+                            <h6>Workflow de facturation</h6>
+                            <ol class="small">
+                                <li>Sélectionnez une réception validée</li>
+                                <li>Saisissez le numéro de la facture fournisseur</li>
+                                <li>Les montants sont pré-remplis depuis le BC</li>
+                                <li>La facture sera vérifiée (3-way match)</li>
+                            </ol>
+                            
+                            <hr>
+                            
+                            <h6>3-Way Match</h6>
+                            <p class="small text-muted">
+                                Le rapprochement automatique vérifie la cohérence entre :
+                            </p>
+                            <ul class="small">
+                                <li><strong>BC</strong> - Bon de commande</li>
+                                <li><strong>BR</strong> - Bon de réception</li>
+                                <li><strong>Facture</strong> - Document fournisseur</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Alertes -->
+                    <div class="card" th:if="${#lists.isEmpty(receptionsData)}">
+                        <div class="card-body">
+                            <div class="alert alert-warning mb-0">
+                                <i class="fa fa-exclamation-triangle"></i>
+                                <strong>Aucune réception disponible</strong>
+                                <p class="mb-0 small">Toutes les réceptions validées ont déjà une facture associée.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const receptionSelect = document.getElementById('receptionSelect');
+        const receptionInfo = document.getElementById('receptionInfo');
+        const infoFournisseur = document.getElementById('infoFournisseur');
+        const infoBc = document.getElementById('infoBc');
+        const infoMontant = document.getElementById('infoMontant');
+        const montantTtc = document.getElementById('montantTtc');
+        const montantTva = document.getElementById('montantTva');
+        const montantHt = document.getElementById('montantHt');
+        const dateEcheance = document.getElementById('dateEcheance');
+
+        // Date d'échéance par défaut : +30 jours
+        const today = new Date();
+        const echeance = new Date(today);
+        echeance.setDate(echeance.getDate() + 30);
+        dateEcheance.value = echeance.toISOString().split('T')[0];
+
+        receptionSelect.addEventListener('change', function() {
+            const option = this.options[this.selectedIndex];
+            
+            if (this.value) {
+                receptionInfo.style.display = 'block';
+                infoFournisseur.textContent = option.dataset.fournisseur;
+                infoBc.textContent = option.dataset.bc;
+                infoMontant.textContent = new Intl.NumberFormat('fr-FR').format(option.dataset.montant);
+                
+                // Pré-remplir les montants
+                const ttc = parseFloat(option.dataset.montant) || 0;
+                const tva = parseFloat(option.dataset.tva) || 0;
+                const ht = ttc - tva;
+                
+                montantTtc.value = ttc.toFixed(2);
+                montantTva.value = tva.toFixed(2);
+                montantHt.value = ht.toFixed(2);
+            } else {
+                receptionInfo.style.display = 'none';
+                montantTtc.value = '';
+                montantTva.value = '';
+                montantHt.value = '';
+            }
+        });
+
+        // Déclencher si une réception est déjà sélectionnée
+        if (receptionSelect.value) {
+            receptionSelect.dispatchEvent(new Event('change'));
+        }
+    });
+</script>
+</th:block>
+</body>
+</html>

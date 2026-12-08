@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Utilisateurs</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Page Actions -->
+        <div class="d-flex justify-content-end mb-3">
+            <a th:href="@{/admin/utilisateurs/new}" class="btn btn-primary btn-round">
+                <i class="fas fa-plus me-2"></i>Nouvel Utilisateur
+            </a>
+        </div>
+
+        <!-- Search Card -->
+        <div class="card card-round mb-4">
+            <div class="card-body">
+                <form th:action="@{/admin/utilisateurs}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Nom/Prénom</label>
+                        <input type="text" name="nom" class="form-control" th:value="${param.nom}" placeholder="Rechercher...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" th:value="${param.email}">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Rôle</label>
+                        <select name="idRole" class="form-select">
+                            <option value="">Tous</option>
+                            <option th:each="role : ${roles}" th:value="${role.idRole}" 
+                                    th:text="${role.nomRole}"
+                                    th:selected="${param.idRole == role.idRole}">Rôle</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Statut</label>
+                        <select name="actif" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="true" th:selected="${param.actif == 'true'}">Actif</option>
+                            <option value="false" th:selected="${param.actif == 'false'}">Inactif</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-info btn-round">
+                            <i class="fas fa-search me-2"></i>Rechercher
+                        </button>
+                        <a th:href="@{/admin/utilisateurs}" class="btn btn-secondary btn-round">
+                            <i class="fas fa-times me-2"></i>Réinitialiser
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Utilisateurs Table -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-head-row">
+                    <div class="card-title">Liste des Utilisateurs</div>
+                    <div class="card-tools">
+                        <span class="badge badge-info" th:text="${utilisateurs?.totalElements ?: 0} + ' utilisateur(s)'">0 utilisateur(s)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-items-center mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Utilisateur</th>
+                                <th>Email</th>
+                                <th>Rôle</th>
+                                <th>Site</th>
+                                <th class="text-center">Dernière Connexion</th>
+                                <th class="text-center">Statut</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="user : ${utilisateurs?.content}">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar avatar-sm me-3">
+                                            <img th:src="${user.avatarUrl ?: '/img/default-avatar.png'}" 
+                                                 class="avatar-img rounded-circle" alt="Avatar">
+                                        </div>
+                                        <div>
+                                            <span class="fw-bold" th:text="${user.nom + ' ' + (user.prenom ?: '')}">Nom Prénom</span>
+                                            <small class="text-muted d-block" th:text="'@' + ${user.login}">@login</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td th:text="${user.email}">email@example.com</td>
+                                <td>
+                                    <span class="badge badge-primary" th:text="${user.role?.nomRole}">Admin</span>
+                                </td>
+                                <td th:text="${user.site?.nomSite ?: 'Tous'}">Site</td>
+                                <td class="text-center">
+                                    <span th:if="${user.derniereConnexion != null}" 
+                                          th:text="${#temporals.format(user.derniereConnexion, 'dd/MM/yyyy HH:mm')}">-</span>
+                                    <span th:unless="${user.derniereConnexion != null}" class="text-muted">Jamais</span>
+                                </td>
+                                <td class="text-center">
+                                    <span th:class="'badge ' + (${user.actif} ? 'badge-success' : 'badge-danger')"
+                                          th:text="${user.actif} ? 'Actif' : 'Inactif'">Actif</span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a th:href="@{/admin/utilisateurs/{id}(id=${user.idUtilisateur})}" 
+                                           class="btn btn-sm btn-info" title="Voir">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a th:href="@{/admin/utilisateurs/{id}/edit(id=${user.idUtilisateur})}" 
+                                           class="btn btn-sm btn-warning" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-secondary btn-reset"
+                                                th:data-id="${user.idUtilisateur}"
+                                                th:data-name="${user.login}" title="Réinitialiser MDP">
+                                            <i class="fas fa-key"></i>
+                                        </button>
+                                        <button type="button" th:class="'btn btn-sm ' + (${user.actif} ? 'btn-danger' : 'btn-success')"
+                                                th:data-id="${user.idUtilisateur}"
+                                                th:data-action="${user.actif} ? 'desactiver' : 'activer'"
+                                                class="btn-toggle"
+                                                th:title="${user.actif} ? 'Désactiver' : 'Activer'">
+                                            <i th:class="'fas ' + (${user.actif} ? 'fa-ban' : 'fa-check')"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${utilisateurs == null or utilisateurs.content.empty}">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="fas fa-users fa-3x mb-3 d-block"></i>
+                                    Aucun utilisateur trouvé
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Pagination -->
+            <div class="card-footer" th:if="${utilisateurs != null and utilisateurs.totalPages > 1}">
+                <nav aria-label="Pagination">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${utilisateurs.first} ? 'disabled' : ''">
+                            <a class="page-link" th:href="@{/admin/utilisateurs(page=${utilisateurs.number - 1})}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        <th:block th:each="i : ${#numbers.sequence(0, utilisateurs.totalPages - 1)}">
+                            <li class="page-item" th:classappend="${i == utilisateurs.number} ? 'active' : ''">
+                                <a class="page-link" th:href="@{/admin/utilisateurs(page=${i})}" th:text="${i + 1}">1</a>
+                            </li>
+                        </section>
+                        <li class="page-item" th:classappend="${utilisateurs.last} ? 'disabled' : ''">
+                            <a class="page-link" th:href="@{/admin/utilisateurs(page=${utilisateurs.number + 1})}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Reset Password Modal -->
+        <div class="modal fade" id="resetModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Réinitialiser le mot de passe</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Voulez-vous réinitialiser le mot de passe de <strong id="userName"></strong> ?</p>
+                        <p class="text-muted small">Un email avec le nouveau mot de passe sera envoyé à l'utilisateur.</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form th:action="@{/admin/utilisateurs/reset-password}" method="post">
+                            <input type="hidden" name="id" id="resetId">
+                            <button type="submit" class="btn btn-primary">Réinitialiser</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script>
+            $(document).ready(function() {
+                $('.btn-reset').on('click', function() {
+                    $('#resetId').val($(this).data('id'));
+                    $('#userName').text($(this).data('name'));
+                    $('#resetModal').modal('show');
+                });
+
+                $('.btn-toggle').on('click', function() {
+                    var id = $(this).data('id');
+                    var action = $(this).data('action');
+                    if(confirm('Voulez-vous ' + action + ' cet utilisateur ?')) {
+                        window.location.href = '/admin/utilisateurs/' + id + '/' + action;
+                    }
+                });
+            });
+        </script>
+    </section>
+</body>
+</html>

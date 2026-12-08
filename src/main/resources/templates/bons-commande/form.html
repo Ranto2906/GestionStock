@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title>Nouveau Bon de Commande</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="page-inner">
+        <div class="page-header">
+            <h3 class="fw-bold mb-3">Nouveau Bon de Commande</h3>
+            <ul class="breadcrumbs mb-3">
+                <li class="nav-home">
+                    <a th:href="@{/}"><i class="icon-home"></i></a>
+                </li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a th:href="@{/bons-commande}">Bons de Commande</a></li>
+                <li class="separator"><i class="icon-arrow-right"></i></li>
+                <li class="nav-item"><a href="#">Nouveau</a></li>
+            </ul>
+        </div>
+
+        <div class="row">
+            <!-- Sélection du Proforma -->
+            <div class="col-md-5">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Sélectionner un Proforma Validé</div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="proformaSelect" class="form-label">Proformas Disponibles</label>
+                            <select class="form-select form-control" id="proformaSelect" onchange="remplirChamps()">
+                                <option value="">-- Choisir un proforma --</option>
+                                <option th:each="p : ${proformasDisponibles}"
+                                        th:value="${p.idProforma}"
+                                        th:text="${p.numeroProforma + ' - ' + p.fournisseur.raisonSociale}"
+                                        th:data-fournisseur="${p.fournisseur.raisonSociale}"
+                                        th:data-fournisseur-id="${p.fournisseur.idFournisseur}"
+                                        th:data-consultation="${p.consultation.numeroConsultation}"
+                                        th:data-consultation-id="${p.consultation.idConsultation}"
+                                        th:data-montant-ttc="${p.montantTtc}"
+                                        th:data-montant-tva="${p.montantTva}"
+                                        th:data-devise="${p.devise}"
+                                        th:data-conditions="${p.conditionsPaiement}"
+                                        th:data-delai="${p.delaiLivraisonJours}"
+                                        th:data-demande-id="${p.consultation.demandeAchat?.idDemandeAchat}"
+                                        th:data-demande-numero="${p.consultation.demandeAchat?.numeroDa}"
+                                        th:data-numero-proforma="${p.numeroProforma}"
+                                        th:selected="${proformaId != null && proformaId == p.idProforma}">
+                                </option>
+                            </select>
+                            <small class="text-muted">Seuls les proformas sélectionnés des consultations validées sont affichés</small>
+                        </div>
+
+                        <!-- Détails du Proforma sélectionné -->
+                        <div id="proformaDetails" class="mt-4" style="display: none;">
+                            <h5 class="fw-bold">Détails du Proforma</h5>
+                            <hr>
+                            <div class="row">
+                                <div class="col-6">
+                                    <p class="mb-2"><strong>N° Proforma:</strong><br><span id="detailNumero">-</span></p>
+                                    <p class="mb-2"><strong>Fournisseur:</strong><br><span id="detailFournisseur">-</span></p>
+                                    <p class="mb-2"><strong>Consultation:</strong><br><span id="detailConsultation">-</span></p>
+                                </div>
+                                <div class="col-6">
+                                    <p class="mb-2"><strong>Montant TTC:</strong><br><span id="detailMontant">-</span></p>
+                                    <p class="mb-2"><strong>Délai livraison:</strong><br><span id="detailDelai">-</span></p>
+                                    <p class="mb-2"><strong>Conditions:</strong><br><span id="detailConditions">-</span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div th:if="${#lists.isEmpty(proformasDisponibles)}" class="alert alert-warning mt-3">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Aucun proforma validé disponible. Veuillez d'abord valider une consultation avec un proforma sélectionné.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulaire BC -->
+            <div class="col-md-7">
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">Détails du Bon de Commande</div>
+                    </div>
+                    <form th:action="@{/bons-commande/nouveau}" method="post" th:object="${bc}">
+                        <div class="card-body">
+                            <!-- Champs cachés -->
+                            <input type="hidden" th:field="*{idBonCommande}">
+                            <input type="hidden" id="proformaIdField" name="proformaId" th:value="${proformaId}">
+                            <input type="hidden" id="fournisseurIdField" name="fournisseurId">
+                            <input type="hidden" id="demandeAchatIdField" name="demandeAchatId">
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">Fournisseur</label>
+                                        <input type="text" class="form-control" id="fournisseurDisplay" readonly 
+                                               placeholder="Sélectionnez un proforma">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label class="form-label">Consultation Source</label>
+                                        <input type="text" class="form-control" id="consultationDisplay" readonly 
+                                               placeholder="Sélectionnez un proforma">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="dateCommande" class="form-label">Date de Commande <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control" id="dateCommande" 
+                                               th:field="*{dateCommande}" required>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="dateLivraisonPrevue" class="form-label">Date de Livraison Prévue</label>
+                                        <input type="date" class="form-control" id="dateLivraisonPrevue" 
+                                               th:field="*{dateLivraisonPrevue}">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="montantTva" class="form-label">Montant TVA</label>
+                                        <input type="number" step="0.01" class="form-control" id="montantTva" 
+                                               th:field="*{montantTva}" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="montantTotal" class="form-label">Montant TTC</label>
+                                        <input type="number" step="0.01" class="form-control" id="montantTotal" 
+                                               th:field="*{montantTotal}" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group">
+                                        <label for="devise" class="form-label">Devise</label>
+                                        <input type="text" class="form-control" id="devise" 
+                                               th:field="*{devise}" readonly>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="conditionsPaiement" class="form-label">Conditions de Paiement</label>
+                                        <input type="text" class="form-control" id="conditionsPaiement" 
+                                               th:field="*{conditionsPaiement}" readonly>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="incoterm" class="form-label">Incoterm</label>
+                                        <select class="form-select form-control" id="incoterm" th:field="*{incoterm}">
+                                            <option value="">-- Sélectionner --</option>
+                                            <option value="EXW">EXW - Ex Works</option>
+                                            <option value="FCA">FCA - Free Carrier</option>
+                                            <option value="CPT">CPT - Carriage Paid To</option>
+                                            <option value="CIP">CIP - Carriage and Insurance Paid</option>
+                                            <option value="DAP">DAP - Delivered at Place</option>
+                                            <option value="DPU">DPU - Delivered at Place Unloaded</option>
+                                            <option value="DDP">DDP - Delivered Duty Paid</option>
+                                            <option value="FAS">FAS - Free Alongside Ship</option>
+                                            <option value="FOB">FOB - Free On Board</option>
+                                            <option value="CFR">CFR - Cost and Freight</option>
+                                            <option value="CIF">CIF - Cost Insurance Freight</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="d-flex justify-content-between">
+                                <a th:href="@{/bons-commande}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-1"></i> Retour
+                                </a>
+                                <button type="submit" class="btn btn-primary" id="btnSubmit" disabled>
+                                    <i class="fas fa-save me-1"></i> Créer le Bon de Commande
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="extraJs">
+<script th:inline="none">
+    function remplirChamps() {
+        var select = document.getElementById('proformaSelect');
+        var selectedOption = select.options[select.selectedIndex];
+        var detailsDiv = document.getElementById('proformaDetails');
+        var btnSubmit = document.getElementById('btnSubmit');
+        
+        if (select.value === '') {
+            // Aucune sélection - réinitialiser
+            detailsDiv.style.display = 'none';
+            btnSubmit.disabled = true;
+            
+            document.getElementById('proformaIdField').value = '';
+            document.getElementById('fournisseurIdField').value = '';
+            document.getElementById('demandeAchatIdField').value = '';
+            document.getElementById('fournisseurDisplay').value = '';
+            document.getElementById('consultationDisplay').value = '';
+            document.getElementById('montantTva').value = '';
+            document.getElementById('montantTotal').value = '';
+            document.getElementById('devise').value = '';
+            document.getElementById('conditionsPaiement').value = '';
+            return;
+        }
+        
+        // Récupérer les données du proforma sélectionné
+        var fournisseur = selectedOption.getAttribute('data-fournisseur') || '';
+        var fournisseurId = selectedOption.getAttribute('data-fournisseur-id') || '';
+        var consultation = selectedOption.getAttribute('data-consultation') || '';
+        var consultationId = selectedOption.getAttribute('data-consultation-id') || '';
+        var montantTtc = selectedOption.getAttribute('data-montant-ttc') || '0';
+        var montantTva = selectedOption.getAttribute('data-montant-tva') || '0';
+        var devise = selectedOption.getAttribute('data-devise') || 'MGA';
+        var conditions = selectedOption.getAttribute('data-conditions') || '';
+        var delai = selectedOption.getAttribute('data-delai') || '';
+        var demandeId = selectedOption.getAttribute('data-demande-id') || '';
+        var demandeNumero = selectedOption.getAttribute('data-demande-numero') || '';
+        var numeroProforma = selectedOption.getAttribute('data-numero-proforma') || '';
+        
+        // Remplir les champs cachés
+        document.getElementById('proformaIdField').value = select.value;
+        document.getElementById('fournisseurIdField').value = fournisseurId;
+        document.getElementById('demandeAchatIdField').value = demandeId;
+        
+        // Remplir les champs affichés
+        document.getElementById('fournisseurDisplay').value = fournisseur;
+        document.getElementById('consultationDisplay').value = consultation;
+        document.getElementById('montantTva').value = montantTva;
+        document.getElementById('montantTotal').value = montantTtc;
+        document.getElementById('devise').value = devise;
+        document.getElementById('conditionsPaiement').value = conditions;
+        
+        // Calculer la date de livraison prévue si délai disponible
+        if (delai && !isNaN(parseInt(delai))) {
+            var today = new Date();
+            today.setDate(today.getDate() + parseInt(delai));
+            var dateLivraison = today.toISOString().split('T')[0];
+            document.getElementById('dateLivraisonPrevue').value = dateLivraison;
+        }
+        
+        // Mettre à jour les détails du proforma
+        document.getElementById('detailNumero').textContent = numeroProforma;
+        document.getElementById('detailFournisseur').textContent = fournisseur;
+        document.getElementById('detailConsultation').textContent = consultation + (demandeNumero ? ' (DA: ' + demandeNumero + ')' : '');
+        document.getElementById('detailMontant').textContent = formatMontant(parseFloat(montantTtc)) + ' ' + devise;
+        document.getElementById('detailDelai').textContent = delai ? delai + ' jours' : 'Non spécifié';
+        document.getElementById('detailConditions').textContent = conditions || 'Non spécifiées';
+        
+        // Afficher les détails et activer le bouton
+        detailsDiv.style.display = 'block';
+        btnSubmit.disabled = false;
+    }
+    
+    function formatMontant(montant) {
+        return new Intl.NumberFormat('fr-FR').format(montant);
+    }
+    
+    // Initialiser au chargement si un proforma est pré-sélectionné
+    document.addEventListener('DOMContentLoaded', function() {
+        var select = document.getElementById('proformaSelect');
+        if (select.value !== '') {
+            remplirChamps();
+        }
+        
+        // Définir la date du jour par défaut
+        var dateCommande = document.getElementById('dateCommande');
+        if (!dateCommande.value) {
+            dateCommande.value = new Date().toISOString().split('T')[0];
+        }
+    });
+</script>
+</th:block>
+
+</body>
+</html>

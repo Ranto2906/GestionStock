@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Détails Livraison</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-truck me-2"></i>Livraison <span th:text="${livraison.numeroLivraison}"></span>
+            </h1>
+            <div>
+                <a th:href="@{/ventes/livraisons}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Retour
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Informations principales -->
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-primary">Informations de la livraison</h6>
+                        <span class="badge fs-6" 
+                              th:classappend="${livraison.statut == 'EN_PREPARATION' ? 'bg-warning' : 
+                                              (livraison.statut == 'PRETE' ? 'bg-info' : 
+                                              (livraison.statut == 'EN_COURS' ? 'bg-primary' : 
+                                              (livraison.statut == 'LIVREE' ? 'bg-success' : 'bg-danger')))}"
+                              th:text="${livraison.statut}"></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>N° Livraison:</strong><br/>
+                                <span th:text="${livraison.numeroLivraison}"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Date livraison:</strong><br/>
+                                <span th:text="${livraison.dateLivraison != null ? #temporals.format(livraison.dateLivraison, 'dd/MM/yyyy') : '-'}"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Commande:</strong><br/>
+                                <a th:if="${livraison.commande != null}" 
+                                   th:href="@{/ventes/commandes/{id}(id=${livraison.commande.idCommandeClient})}"
+                                   th:text="${livraison.commande.numeroCommande}"></a>
+                                <span th:if="${livraison.commande == null}">-</span>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>Client:</strong><br/>
+                                <span th:text="${livraison.commande?.client?.raisonSociale ?: livraison.client?.raisonSociale}"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Transporteur:</strong><br/>
+                                <span th:text="${livraison.transporteur ?: '-'}"></span>
+                            </div>
+                        </div>
+                        <div th:if="${livraison.adresseLivraison}" class="mb-3">
+                            <strong>Adresse de livraison:</strong><br/>
+                            <span th:text="${livraison.adresseLivraison}"></span>
+                        </div>
+                        <div th:if="${livraison.commentaire}" class="mb-3">
+                            <strong>Observations:</strong><br/>
+                            <p class="text-muted mb-0" th:text="${livraison.commentaire}"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lignes de la livraison -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Articles à livrer</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Article</th>
+                                        <th class="text-center">Quantité à livrer</th>
+                                        <th class="text-center">Quantité livrée</th>
+                                        <th th:if="${livraison.statut == 'LIVREE'}" class="text-center">Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="ligne : ${lignes}">
+                                        <td>
+                                            <div th:text="${ligne.article?.designation}"></div>
+                                            <small class="text-muted" th:text="${ligne.article?.codeArticle}"></small>
+                                        </td>
+                                        <td class="text-center" th:text="${ligne.quantite}"></td>
+                                        <td class="text-center" th:text="${ligne.quantite}"></td>
+                                        <td th:if="${livraison.statut == 'LIVREE'}" class="text-center">
+                                            <span class="badge bg-success">Complet</span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(lignes)}">
+                                        <td colspan="4" class="text-center text-muted">Aucune ligne</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="col-lg-4">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Actions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <!-- Marquer prête (après préparation picking) -->
+                            <form th:if="${livraison.statut == 'EN_PREPARATION'}" 
+                                  th:action="@{/ventes/livraisons/{id}/prete(id=${livraison.idLivraison})}" method="post">
+                                <button type="submit" class="btn btn-info w-100">
+                                    <i class="fas fa-check me-1"></i>Marquer prête
+                                </button>
+                            </form>
+
+                            <!-- Démarrer livraison -->
+                            <form th:if="${livraison.statut == 'PRETE'}" 
+                                  th:action="@{/ventes/livraisons/{id}/demarrer(id=${livraison.idLivraison})}" method="post">
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-truck me-1"></i>Démarrer livraison
+                                </button>
+                            </form>
+
+                            <!-- Valider livraison -->
+                            <form th:if="${livraison.statut == 'EN_COURS'}" 
+                                  th:action="@{/ventes/livraisons/{id}/valider(id=${livraison.idLivraison})}" method="post">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-check-double me-1"></i>Valider livraison
+                                </button>
+                            </form>
+
+                            <!-- Annuler -->
+                            <form th:if="${livraison.statut == 'EN_PREPARATION' || livraison.statut == 'PRETE'}" 
+                                  th:action="@{/ventes/livraisons/{id}/annuler(id=${livraison.idLivraison})}" method="post"
+                                  onsubmit="return confirm('Confirmer l\'annulation ?')">
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="fas fa-times me-1"></i>Annuler
+                                </button>
+                            </form>
+
+                            <!-- Bon de livraison -->
+                            <a th:href="@{/ventes/livraisons/{id}/bon-livraison(id=${livraison.idLivraison})}" 
+                               class="btn btn-outline-info" target="_blank">
+                                <i class="fas fa-file-pdf me-1"></i>Bon de livraison
+                            </a>
+
+                            <!-- Créer une facture (après livraison terminée) -->
+                            <form th:if="${livraison.statut == 'LIVREE'}" 
+                                  th:action="@{/ventes/factures/generer-depuis-livraison/{id}(id=${livraison.idLivraison})}" method="post">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-file-invoice-dollar me-1"></i>Créer la facture
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations client -->
+                <div class="card shadow mb-4" th:if="${livraison.client != null}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Client</h6>
+                    </div>
+                    <div class="card-body">
+                        <h6 th:text="${livraison.client.raisonSociale}"></h6>
+                        <p class="text-muted mb-1" th:if="${livraison.client.adresseLivraison}" 
+                           th:text="${livraison.client.adresseLivraison}"></p>
+                        <p class="text-muted mb-1" th:if="${livraison.client.contactTelephone}">
+                            <i class="fas fa-phone me-1"></i><span th:text="${livraison.client.contactTelephone}"></span>
+                        </p>
+                        <p class="text-muted mb-0" th:if="${livraison.client.contactEmail}">
+                            <i class="fas fa-envelope me-1"></i><span th:text="${livraison.client.contactEmail}"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Progression -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Progression</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline-sm">
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-circle me-2" th:classappend="${livraison.statut != null ? 'text-success' : 'text-secondary'}"></i>
+                                <span>Création</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-circle me-2" th:classappend="${livraison.statut == 'PRETE' || livraison.statut == 'EN_COURS' || livraison.statut == 'LIVREE' ? 'text-success' : 'text-secondary'}"></i>
+                                <span>Préparation terminée</span>
+                            </div>
+                            <div class="d-flex align-items-center mb-2">
+                                <i class="fas fa-circle me-2" th:classappend="${livraison.statut == 'EN_COURS' || livraison.statut == 'LIVREE' ? 'text-success' : 'text-secondary'}"></i>
+                                <span>En route</span>
+                            </div>
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-circle me-2" th:classappend="${livraison.statut == 'LIVREE' ? 'text-success' : 'text-secondary'}"></i>
+                                <span>Livrée</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

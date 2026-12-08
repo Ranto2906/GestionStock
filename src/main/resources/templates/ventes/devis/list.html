@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Liste des Devis</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-file-alt me-2"></i>Devis Clients
+            </h1>
+            <a th:href="@{/ventes/devis/nouveau}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>Nouveau Devis
+            </a>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Filtres</h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/ventes/devis}" method="get" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Statut</label>
+                        <select name="statut" class="form-select">
+                            <option value="">Tous</option>
+                            <option th:each="s : ${statuts}" th:value="${s}" th:text="${s}" th:selected="${statut == s}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Client</label>
+                        <select name="clientId" class="form-select">
+                            <option value="">Tous</option>
+                            <option th:each="c : ${clients}" th:value="${c.idClient}" th:text="${c.raisonSociale}" th:selected="${clientId == c.idClient}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="fas fa-search me-1"></i>Filtrer
+                        </button>
+                        <a th:href="@{/ventes/devis}" class="btn btn-secondary">Réinitialiser</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Liste des devis -->
+        <div class="card shadow mb-4">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>N° Devis</th>
+                                <th>Date</th>
+                                <th>Client</th>
+                                <th>Montant TTC</th>
+                                <th>Validité</th>
+                                <th>Statut</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="devis : ${devisList.content}">
+                                <td>
+                                    <a th:href="@{/ventes/devis/{id}(id=${devis.idDevisClient})}" th:text="${devis.numeroDevis}"></a>
+                                </td>
+                                <td th:text="${#temporals.format(devis.dateDevis, 'dd/MM/yyyy')}"></td>
+                                <td th:text="${devis.client?.raisonSociale}"></td>
+                                <td class="text-end">
+                                    <span th:text="${#numbers.formatDecimal(devis.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')}"></span> Ar
+                                </td>
+                                <td th:text="${devis.dateValidite != null ? #temporals.format(devis.dateValidite, 'dd/MM/yyyy') : '-'}"></td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${devis.statut == 'BROUILLON' ? 'bg-secondary' : 
+                                                          (devis.statut == 'ENVOYE' ? 'bg-info' : 
+                                                          (devis.statut == 'ACCEPTE' ? 'bg-success' : 
+                                                          (devis.statut == 'REFUSE' ? 'bg-danger' : 
+                                                          (devis.statut == 'EXPIRE' ? 'bg-warning' : 'bg-primary'))))}"
+                                          th:text="${devis.statut}">
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/ventes/devis/{id}(id=${devis.idDevisClient})}" class="btn btn-outline-primary" title="Voir">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a th:if="${devis.statut == 'BROUILLON'}" th:href="@{/ventes/devis/{id}/modifier(id=${devis.idDevisClient})}" class="btn btn-outline-secondary" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a th:href="@{/ventes/devis/{id}/pdf(id=${devis.idDevisClient})}" class="btn btn-outline-info" title="PDF" target="_blank">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${devisList.empty}">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    Aucun devis trouvé
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${devisList.totalPages > 1}" aria-label="Pagination">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${devisList.first} ? 'disabled'">
+                            <a class="page-link" th:href="@{/ventes/devis(page=${devisList.number - 1}, statut=${statut}, clientId=${clientId})}">Précédent</a>
+                        </li>
+                        <li th:each="i : ${#numbers.sequence(0, devisList.totalPages - 1)}" 
+                            class="page-item" th:classappend="${i == devisList.number} ? 'active'">
+                            <a class="page-link" th:href="@{/ventes/devis(page=${i}, statut=${statut}, clientId=${clientId})}" th:text="${i + 1}"></a>
+                        </li>
+                        <li class="page-item" th:classappend="${devisList.last} ? 'disabled'">
+                            <a class="page-link" th:href="@{/ventes/devis(page=${devisList.number + 1}, statut=${statut}, clientId=${clientId})}">Suivant</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

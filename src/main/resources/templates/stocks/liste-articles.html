@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Articles en Stock</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour Dashboard
+        </a>
+        <a th:href="@{/stocks/entree}" class="btn btn-success btn-round">
+            <i class="fas fa-plus me-2"></i>Nouvelle Entrée
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Filtres -->
+        <div class="card card-round mb-4">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-filter me-2"></i>Filtres
+                </div>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/stocks/articles}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Dépôt</label>
+                        <select name="depotId" class="form-select">
+                            <option value="">Tous les dépôts</option>
+                            <option th:each="depot : ${depots}" 
+                                    th:value="${depot.idDepot}" 
+                                    th:text="${depot.nom}"
+                                    th:selected="${depotId == depot.idDepot}">Dépôt</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Famille</label>
+                        <select name="familleId" class="form-select">
+                            <option value="">Toutes les familles</option>
+                            <option th:each="famille : ${familles}" 
+                                    th:value="${famille.idFamilleArticle}" 
+                                    th:text="${famille.nom}"
+                                    th:selected="${familleId == famille.idFamilleArticle}">Famille</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Recherche</label>
+                        <input type="text" name="search" class="form-control" 
+                               placeholder="Code ou désignation" th:value="${search}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">État stock</label>
+                        <select name="etatStock" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="RUPTURE" th:selected="${etatStock == 'RUPTURE'}">En rupture</option>
+                            <option value="SOUS_SEUIL" th:selected="${etatStock == 'SOUS_SEUIL'}">Sous seuil</option>
+                            <option value="DISPONIBLE" th:selected="${etatStock == 'DISPONIBLE'}">Disponible</option>
+                        </select>
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-round w-100">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Liste des articles -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-boxes me-2"></i>État du Stock par Article
+                </div>
+                <div class="card-tools">
+                    <span class="badge bg-primary" th:text="${articles != null ? #lists.size(articles) + ' articles' : '0 articles'}">0 articles</span>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Code</th>
+                                <th>Désignation</th>
+                                <th>Famille</th>
+                                <th class="text-center">Méthode</th>
+                                <th class="text-end">Stock</th>
+                                <th class="text-end">Seuil Réappro</th>
+                                <th class="text-end">CMUP</th>
+                                <th class="text-end">Valeur Stock</th>
+                                <th class="text-center">État</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item : ${stockItems}" th:if="${item.article != null}">
+                                <td>
+                                    <a th:href="@{/stocks/articles/{id}(id=${item.article.idArticle})}" 
+                                       class="fw-bold" th:text="${item.article.codeArticle ?: '-'}">ART-001</a>
+                                </td>
+                                <td th:text="${item.article.designation ?: '-'}">Désignation article</td>
+                                <td>
+                                    <span class="badge bg-secondary" 
+                                          th:text="${item.article.familleArticle?.nom ?: '-'}">Famille</span>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-info" 
+                                          th:text="${item.article.familleArticle?.methodeValorisation ?: 'CMUP'}">CMUP</span>
+                                </td>
+                                <td class="text-end">
+                                    <span class="fw-bold" th:text="${#numbers.formatDecimal(item.quantiteDisponible, 0, 'COMMA', 2, 'POINT')}">100.00</span>
+                                    <small th:text="${item.article.uniteStock}">U</small>
+                                </td>
+                                <td class="text-end text-muted" th:text="${#numbers.formatDecimal(item.article.seuilReappro ?: 0, 0, 'COMMA', 2, 'POINT')}">10.00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(item.cmup, 0, 'COMMA', 2, 'POINT') + ' MGA'}">1000.00 MGA</td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(item.valeurStock, 0, 'COMMA', 0, 'POINT') + ' MGA'}">100 000 MGA</td>
+                                <td class="text-center">
+                                    <span th:if="${item.quantiteDisponible <= 0}" class="badge bg-danger">Rupture</span>
+                                    <span th:if="${item.quantiteDisponible > 0 && item.quantiteDisponible <= (item.article.seuilReappro ?: 0)}" 
+                                          class="badge bg-warning">Sous seuil</span>
+                                    <span th:if="${item.quantiteDisponible > (item.article.seuilReappro ?: 0)}" 
+                                          class="badge bg-success">OK</span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/stocks/articles/{id}(id=${item.article.idArticle})}" 
+                                           class="btn btn-outline-primary" title="Détails">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a th:href="@{/stocks/mouvements(articleId=${item.article.idArticle})}" 
+                                           class="btn btn-outline-secondary" title="Mouvements">
+                                            <i class="fas fa-exchange-alt"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${stockItems == null || stockItems.isEmpty()}">
+                                <td colspan="10" class="text-center py-4 text-muted">
+                                    <i class="fas fa-boxes fa-3x mb-3"></i>
+                                    <p>Aucun article en stock</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot th:if="${stockItems != null && !stockItems.isEmpty()}" class="bg-light fw-bold">
+                            <tr>
+                                <td colspan="7" class="text-end">Total valeur stock:</td>
+                                <td class="text-end h5 mb-0" th:text="${#numbers.formatDecimal(valeurTotale, 0, 'COMMA', 0, 'POINT') + ' MGA'}">10 000 000 MGA</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+            <!-- Info: Pagination désactivée (liste complète affichée) -->
+        </div>
+    </section>
+</body>
+</html>

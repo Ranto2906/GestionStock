@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Liste des Paiements Client</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-money-bill-wave me-2"></i>Paiements Client
+            </h1>
+            <div>
+                <a th:href="@{/ventes/paiements/rapprochement}" class="btn btn-info me-2">
+                    <i class="fas fa-balance-scale me-1"></i>Rapprochement
+                </a>
+                <a th:href="@{/ventes/paiements/journal}" class="btn btn-secondary me-2">
+                    <i class="fas fa-book me-1"></i>Journal
+                </a>
+                <a th:href="@{/ventes/paiements/nouveau}" class="btn btn-primary">
+                    <i class="fas fa-plus me-1"></i>Nouvel encaissement
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Filtres</h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/ventes/paiements}" method="get" class="row g-3">
+                    <div class="col-md-2">
+                        <label class="form-label" for="modePaiement">Mode</label>
+                        <select class="form-select" id="modePaiement" name="modePaiement">
+                            <option value="">Tous</option>
+                            <option value="ESPECES" th:selected="${modePaiement == 'ESPECES'}">Espèces</option>
+                            <option value="CHEQUE" th:selected="${modePaiement == 'CHEQUE'}">Chèque</option>
+                            <option value="VIREMENT" th:selected="${modePaiement == 'VIREMENT'}">Virement</option>
+                            <option value="CARTE" th:selected="${modePaiement == 'CARTE'}">Carte bancaire</option>
+                            <option value="MOBILE" th:selected="${modePaiement == 'MOBILE'}">Mobile Money</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="client">Client</label>
+                        <select class="form-select" id="client" name="clientId">
+                            <option value="">Tous</option>
+                            <option th:each="c : ${clients}" th:value="${c.idClient}" th:text="${c.raisonSociale}"
+                                    th:selected="${clientId == c.idClient}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="dateDebut">Date début</label>
+                        <input type="date" class="form-control" id="dateDebut" name="dateDebut" th:value="${dateDebut}" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="dateFin">Date fin</label>
+                        <input type="date" class="form-control" id="dateFin" name="dateFin" th:value="${dateFin}" />
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="fas fa-search"></i> Rechercher
+                        </button>
+                        <a th:href="@{/ventes/paiements}" class="btn btn-secondary">
+                            <i class="fas fa-undo"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Statistiques par mode -->
+        <div class="row mb-4">
+            <div class="col-xl-2 col-md-4 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Espèces</div>
+                                <div class="h6 mb-0 font-weight-bold text-gray-800" th:text="${#numbers.formatDecimal(totauxParMode != null ? (totauxParMode['ESPECES'] ?: 0) : 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-coins fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Chèque</div>
+                                <div class="h6 mb-0 font-weight-bold text-gray-800" th:text="${#numbers.formatDecimal(totauxParMode != null ? (totauxParMode['CHEQUE'] ?: 0) : 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-money-check fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Virement</div>
+                                <div class="h6 mb-0 font-weight-bold text-gray-800" th:text="${#numbers.formatDecimal(totauxParMode != null ? (totauxParMode['VIREMENT'] ?: 0) : 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-exchange-alt fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Carte</div>
+                                <div class="h6 mb-0 font-weight-bold text-gray-800" th:text="${#numbers.formatDecimal(totauxParMode != null ? (totauxParMode['CARTE'] ?: 0) : 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-credit-card fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 mb-4">
+                <div class="card border-left-secondary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">Mobile</div>
+                                <div class="h6 mb-0 font-weight-bold text-gray-800" th:text="${#numbers.formatDecimal(totauxParMode != null ? (totauxParMode['MOBILE'] ?: 0) : 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-mobile-alt fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-2 col-md-4 mb-4">
+                <div class="card border-left-dark shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-dark text-uppercase mb-1">Total</div>
+                                <div class="h6 mb-0 font-weight-bold text-gray-800" th:text="${#numbers.formatDecimal(totalEncaissements ?: 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-calculator fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des paiements -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    Liste des encaissements
+                    <span class="badge bg-secondary ms-2" th:text="${paiements?.totalElements ?: 0}"></span>
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Référence</th>
+                                <th>Date</th>
+                                <th>Client</th>
+                                <th>Facture(s)</th>
+                                <th>Mode</th>
+                                <th class="text-end">Montant</th>
+                                <th class="text-center">Rapproché</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="pmt : ${paiements}">
+                                <td>
+                                    <a th:href="@{/ventes/paiements/{id}(id=${pmt.idPaiementClient})}" class="fw-bold"
+                                       th:text="${pmt.numeroPaiement}"></a>
+                                </td>
+                                <td th:text="${pmt.datePaiement != null ? #temporals.format(pmt.datePaiement, 'dd/MM/yyyy') : '-'}"></td>
+                                <td th:text="${pmt.factureClient?.client?.raisonSociale ?: '-'}"></td>
+                                <td>
+                                    <span th:if="${pmt.factureClient != null}" th:text="${pmt.factureClient.numeroFacture}"></span>
+                                    <span th:if="${pmt.factureClient == null}" class="text-muted">-</span>
+                                </td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${pmt.modePaiement == 'ESPECES' ? 'bg-success' : 
+                                                          (pmt.modePaiement == 'CHEQUE' ? 'bg-primary' : 
+                                                          (pmt.modePaiement == 'VIREMENT' ? 'bg-info' : 
+                                                          (pmt.modePaiement == 'CARTE' ? 'bg-warning text-dark' : 'bg-secondary')))}"
+                                          th:text="${pmt.modePaiement}"></span>
+                                </td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(pmt.montant, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                                <td class="text-center">
+                                    <i th:if="${pmt.statut == 'RAPPROCHE'}" class="fas fa-check-circle text-success"></i>
+                                    <i th:if="${pmt.statut != 'RAPPROCHE'}" class="fas fa-clock text-warning"></i>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/ventes/paiements/{id}(id=${pmt.idPaiementClient})}" 
+                                           class="btn btn-outline-primary" title="Voir">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a th:href="@{/ventes/paiements/{id}/recu(id=${pmt.idPaiementClient})}" 
+                                           class="btn btn-outline-info" title="Reçu" target="_blank">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${paiements == null || paiements.isEmpty()}">
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="fas fa-inbox fa-2x mb-2"></i>
+                                    <p>Aucun paiement trouvé</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${paiements != null && paiements.totalPages > 1}" aria-label="Navigation">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${paiements.first ? 'disabled' : ''}">
+                            <a class="page-link" th:href="@{/ventes/paiements(page=${paiements.number - 1}, modePaiement=${modePaiement}, clientId=${clientId})}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        <li th:each="i : ${#numbers.sequence(0, paiements.totalPages - 1)}" 
+                            class="page-item" th:classappend="${i == paiements.number ? 'active' : ''}">
+                            <a class="page-link" th:href="@{/ventes/paiements(page=${i}, modePaiement=${modePaiement}, clientId=${clientId})}" th:text="${i + 1}"></a>
+                        </li>
+                        <li class="page-item" th:classappend="${paiements.last ? 'disabled' : ''}">
+                            <a class="page-link" th:href="@{/ventes/paiements(page=${paiements.number + 1}, modePaiement=${modePaiement}, clientId=${clientId})}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

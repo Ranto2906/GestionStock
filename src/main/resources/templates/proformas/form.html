@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Nouveau Proforma - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Enregistrer un Proforma</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a th:href="@{/consultations-proforma}">Consultations</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item">
+                        <a th:href="@{/consultations-proforma/{id}(id=${consultation.idConsultation})}"
+                           th:text="${consultation.numeroConsultation}"></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item">Nouveau Proforma</li>
+                </ul>
+            </div>
+
+            <!-- Messages flash -->
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Formulaire Proforma</h4>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/consultations-proforma/{id}/proformas/creer(id=${consultation.idConsultation})}" 
+                                  method="post">
+                                
+                                <!-- Fournisseur -->
+                                <div class="row mb-3">
+                                    <div class="col-md-12">
+                                        <label for="fournisseurId" class="form-label">Fournisseur *</label>
+                                        <select id="fournisseurId" name="fournisseurId" class="form-select" required>
+                                            <option value="">-- Sélectionner un fournisseur --</option>
+                                            <option th:each="f : ${fournisseurs}" 
+                                                    th:value="${f.idFournisseur}"
+                                                    th:text="${f.raisonSociale + ' (' + f.codeFournisseur + ')'}">
+                                            </option>
+                                        </select>
+                                        <div th:if="${#lists.isEmpty(fournisseurs)}" class="alert alert-warning mt-2">
+                                            <i class="fa fa-exclamation-triangle me-2"></i>
+                                            Tous les fournisseurs ont déjà soumis un proforma pour cette consultation.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Numéro proforma et date validité -->
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="numeroProforma" class="form-label">N° Proforma Fournisseur *</label>
+                                        <input type="text" id="numeroProforma" name="numeroProforma" 
+                                               class="form-control" required
+                                               placeholder="Ex: PF-2026-001">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="dateValidite" class="form-label">Date de validité *</label>
+                                        <input type="date" id="dateValidite" name="dateValidite" 
+                                               class="form-control" required
+                                               th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}">
+                                    </div>
+                                </div>
+
+                                <!-- Délai et conditions -->
+                                <div class="row mb-3">
+                                    <div class="col-md-6">
+                                        <label for="delaiLivraison" class="form-label">Délai de livraison (jours) *</label>
+                                        <input type="number" id="delaiLivraison" name="delaiLivraison" 
+                                               class="form-control" required min="1" 
+                                               placeholder="Ex: 15">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="conditionsPaiement" class="form-label">Conditions de paiement</label>
+                                        <select id="conditionsPaiement" name="conditionsPaiement" class="form-select">
+                                            <option value="">-- Sélectionner --</option>
+                                            <option value="COMPTANT">Comptant</option>
+                                            <option value="30_JOURS">30 jours</option>
+                                            <option value="60_JOURS">60 jours</option>
+                                            <option value="90_JOURS">90 jours</option>
+                                            <option value="50_50">50% à la commande, 50% à la livraison</option>
+                                            <option value="AUTRE">Autre</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <hr class="my-4">
+                                <h5 class="mb-3">Montants</h5>
+
+                                <!-- Montants -->
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <label for="montantHt" class="form-label">Montant HT</label>
+                                        <div class="input-group">
+                                            <input type="number" id="montantHt" name="montantHt" 
+                                                   class="form-control" step="0.01" min="0"
+                                                   placeholder="0.00">
+                                            <span class="input-group-text">MGA</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="montantTva" class="form-label">Montant TVA</label>
+                                        <div class="input-group">
+                                            <input type="number" id="montantTva" name="montantTva" 
+                                                   class="form-control" step="0.01" min="0"
+                                                   placeholder="0.00">
+                                            <span class="input-group-text">MGA</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label for="montantTtc" class="form-label">Montant TTC *</label>
+                                        <div class="input-group">
+                                            <input type="number" id="montantTtc" name="montantTtc" 
+                                                   class="form-control" step="0.01" min="0" required
+                                                   placeholder="0.00">
+                                            <span class="input-group-text">MGA</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="col-md-4">
+                                        <label for="devise" class="form-label">Devise</label>
+                                        <select id="devise" name="devise" class="form-select">
+                                            <option value="MGA" selected>MGA - Ariary</option>
+                                            <option value="EUR">EUR - Euro</option>
+                                            <option value="USD">USD - Dollar US</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <hr class="my-4">
+
+                                <!-- Commentaire -->
+                                <div class="row mb-3">
+                                    <div class="col-md-12">
+                                        <label for="commentaire" class="form-label">Commentaire / Remarques</label>
+                                        <textarea id="commentaire" name="commentaire" 
+                                                  class="form-control" rows="3"
+                                                  placeholder="Notes sur ce proforma..."></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Boutons -->
+                                <div class="d-flex justify-content-between mt-4">
+                                    <a th:href="@{/consultations-proforma/{id}(id=${consultation.idConsultation})}" 
+                                       class="btn btn-secondary">
+                                        <i class="fa fa-arrow-left"></i> Annuler
+                                    </a>
+                                    <button type="submit" class="btn btn-primary"
+                                            th:disabled="${#lists.isEmpty(fournisseurs)}">
+                                        <i class="fa fa-save"></i> Enregistrer le proforma
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar - Infos consultation -->
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Consultation</h4>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-borderless table-sm">
+                                <tr>
+                                    <td class="text-muted">N° Consultation</td>
+                                    <td th:text="${consultation.numeroConsultation}"></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Objet</td>
+                                    <td th:text="${consultation.objet}"></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Date limite</td>
+                                    <td th:text="${#temporals.format(consultation.dateLimiteReponse, 'dd/MM/yyyy')}"></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Proformas reçus</td>
+                                    <td>
+                                        <span class="badge bg-info"
+                                              th:text="${consultation.nbReponsesRecues} + ' / ' + ${consultation.nbFournisseursConsultes}"></span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- DA associée -->
+                    <div class="card mt-3" th:if="${consultation.demandeAchat != null}">
+                        <div class="card-header">
+                            <h4 class="card-title">Demande d'Achat</h4>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-borderless table-sm">
+                                <tr>
+                                    <td class="text-muted">N° DA</td>
+                                    <td>
+                                        <a th:href="@{/demandes-achat/{id}(id=${consultation.demandeAchat.idDemandeAchat})}"
+                                           th:text="${consultation.demandeAchat.numeroDa}"></a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Motif</td>
+                                    <td th:text="${consultation.demandeAchat.motif}"></td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Aide -->
+                    <div class="card mt-3">
+                        <div class="card-header bg-info text-white">
+                            <h4 class="card-title mb-0"><i class="fa fa-info-circle me-2"></i>Aide</h4>
+                        </div>
+                        <div class="card-body">
+                            <p class="small">
+                                <strong>Comment enregistrer un proforma :</strong>
+                            </p>
+                            <ol class="small ps-3">
+                                <li>Sélectionnez le fournisseur</li>
+                                <li>Saisissez le numéro du proforma (référence fournisseur)</li>
+                                <li>Indiquez la date de validité de l'offre</li>
+                                <li>Renseignez le délai de livraison proposé</li>
+                                <li>Saisissez le montant TTC (obligatoire)</li>
+                            </ol>
+                            <p class="small text-muted mb-0">
+                                Le système déterminera automatiquement le moins-disant.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="extraJs">
+<script th:inline="none">
+$(document).ready(function() {
+    // Calcul automatique TTC
+    $('#montantHt, #montantTva').on('input', function() {
+        var ht = parseFloat($('#montantHt').val()) || 0;
+        var tva = parseFloat($('#montantTva').val()) || 0;
+        $('#montantTtc').val((ht + tva).toFixed(2));
+    });
+    
+    // Calcul TVA automatique (20%)
+    $('#montantHt').on('change', function() {
+        var ht = parseFloat($(this).val()) || 0;
+        if ($('#montantTva').val() === '' || parseFloat($('#montantTva').val()) === 0) {
+            var tva = ht * 0.20;
+            $('#montantTva').val(tva.toFixed(2));
+            $('#montantTtc').val((ht + tva).toFixed(2));
+        }
+    });
+});
+</script>
+</th:block>
+
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!-- Footer Fragment -->
+<footer th:fragment="footer" class="footer">
+    <div class="container-fluid d-flex justify-content-between">
+        <nav class="pull-left">
+            <ul class="nav">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/}">Accueil</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/aide}">Aide</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/documentation}">Documentation</a>
+                </li>
+            </ul>
+        </nav>
+        <div class="copyright">
+            2024 - 2026, Gestion Stock <i class="fa fa-heart heart text-danger"></i> 
+            <span>ITU - S5</span>
+        </div>
+        <div>
+            Version 1.0.0
+        </div>
+    </div>
+</footer>
+</html>

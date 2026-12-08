@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Gestion des Stocks</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks/entree}" class="btn btn-success btn-round me-2">
+            <i class="fas fa-plus-circle me-2"></i>Entrée
+        </a>
+        <a th:href="@{/stocks/sortie}" class="btn btn-danger btn-round">
+            <i class="fas fa-minus-circle me-2"></i>Sortie
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Alertes -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- KPIs principaux -->
+        <div class="row">
+            <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center icon-primary bubble-shadow-small">
+                                    <i class="fas fa-warehouse"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Valeur Totale Stock</p>
+                                    <h4 class="card-title" th:text="${#numbers.formatDecimal(valeurTotale, 0, 'COMMA', 0, 'POINT')} + ' MGA'">0 MGA</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center icon-danger bubble-shadow-small">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Articles en Rupture</p>
+                                    <h4 class="card-title" th:text="${#lists.size(articlesEnRupture)}">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center icon-warning bubble-shadow-small">
+                                    <i class="fas fa-arrow-down"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Sous Seuil Réappro</p>
+                                    <h4 class="card-title" th:text="${#lists.size(articlesSousSeuilReappro)}">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-md-3">
+                <div class="card card-stats card-round">
+                    <div class="card-body">
+                        <div class="row align-items-center">
+                            <div class="col-icon">
+                                <div class="icon-big text-center icon-info bubble-shadow-small">
+                                    <i class="fas fa-clock"></i>
+                                </div>
+                            </div>
+                            <div class="col col-stats ms-3 ms-sm-0">
+                                <div class="numbers">
+                                    <p class="card-category">Lots Proches Expiration</p>
+                                    <h4 class="card-title" th:text="${#lists.size(lotsProchesExpiration)}">0</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Alertes Stock -->
+            <div class="col-md-6">
+                <!-- Articles en rupture -->
+                <div class="card card-round" th:if="${!#lists.isEmpty(articlesEnRupture)}">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title text-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>Articles en Rupture
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Désignation</th>
+                                        <th>Dépôt</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="stock : ${articlesEnRupture}">
+                                        <td>
+                                            <a th:if="${stock.article != null}" th:href="@{/stocks/articles/{id}(id=${stock.article.idArticle})}" 
+                                               th:text="${stock.article.codeArticle}" class="text-primary fw-bold">ART001</a>
+                                            <span th:if="${stock.article == null}" class="text-muted">-</span>
+                                        </td>
+                                        <td th:text="${stock.article?.designation ?: '-'}">Désignation</td>
+                                        <td th:text="${stock.depot?.nom ?: '-'}">Dépôt</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lots proches expiration -->
+                <div class="card card-round" th:if="${!#lists.isEmpty(lotsProchesExpiration)}">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title text-warning">
+                                <i class="fas fa-clock me-2"></i>Lots Proches de l'Expiration (30 jours)
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Lot</th>
+                                        <th>Article</th>
+                                        <th>Quantité</th>
+                                        <th>Expiration</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="lot : ${lotsProchesExpiration}">
+                                        <td th:text="${lot.lotArticle?.numeroLot ?: 'N/A'}">LOT001</td>
+                                        <td th:text="${lot.article.codeArticle}">ART001</td>
+                                        <td th:text="${#numbers.formatDecimal(lot.quantiteRestante, 1, 2)}">100.00</td>
+                                        <td>
+                                            <span class="badge badge-warning" th:text="${#temporals.format(lot.datePeremption, 'dd/MM/yyyy')}">01/01/2025</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Derniers mouvements -->
+            <div class="col-md-6">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title">
+                                <i class="fas fa-exchange-alt me-2"></i>Derniers Mouvements
+                            </div>
+                            <div class="card-tools">
+                                <a th:href="@{/stocks/mouvements}" class="btn btn-sm btn-info btn-round">
+                                    Voir tout
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Article</th>
+                                        <th class="text-end">Quantité</th>
+                                        <th class="text-end">Valeur</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="mvt : ${derniersMouvements}">
+                                        <td th:text="${#temporals.format(mvt.dateMouvement, 'dd/MM HH:mm')}">01/01 10:00</td>
+                                        <td>
+                                            <span th:class="'badge ' + (${mvt.sens == 'E'} ? 'badge-success' : 'badge-danger')"
+                                                  th:text="${mvt.typeMouvement.libelle}">Type</span>
+                                        </td>
+                                        <td th:text="${mvt.article.codeArticle}">ART001</td>
+                                        <td class="text-end">
+                                            <span th:class="(${mvt.sens == 'E'} ? 'text-success' : 'text-danger')"
+                                                  th:text="${(mvt.sens == 'E' ? '+' : '-') + #numbers.formatDecimal(mvt.quantite, 1, 2)}">+10.00</span>
+                                        </td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(mvt.valeurMouvement, 0, 'COMMA', 0, 'POINT')}">1000</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(derniersMouvements)}">
+                                        <td colspan="5" class="text-center text-muted py-3">Aucun mouvement récent</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Valeur par dépôt -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title">
+                                <i class="fas fa-chart-bar me-2"></i>Valeur du Stock par Dépôt
+                            </div>
+                            <div class="card-tools">
+                                <a th:href="@{/stocks/valorisation}" class="btn btn-sm btn-primary btn-round">
+                                    <i class="fas fa-calculator me-1"></i>Valorisation
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4" th:each="depot : ${depots}">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title" th:text="${depot.nom}">Dépôt Principal</h5>
+                                        <p class="card-text text-muted" th:text="${depot.code}">DEP001</p>
+                                        <h4 class="text-primary" th:text="${'À calculer'}">1,000,000 MGA</h4>
+                                        <a th:href="@{/stocks/articles(depotId=${depot.idDepot})}" class="btn btn-sm btn-outline-primary">
+                                            Voir détails
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu rapide -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card card-round">
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-2 col-6 mb-3">
+                                <a th:href="@{/stocks/articles}" class="btn btn-lg btn-outline-primary w-100 h-100 d-flex flex-column justify-content-center py-4">
+                                    <i class="fas fa-boxes fa-2x mb-2"></i>
+                                    <span>État Stock</span>
+                                </a>
+                            </div>
+                            <div class="col-md-2 col-6 mb-3">
+                                <a th:href="@{/stocks/valorisation}" class="btn btn-lg btn-outline-info w-100 h-100 d-flex flex-column justify-content-center py-4">
+                                    <i class="fas fa-calculator fa-2x mb-2"></i>
+                                    <span>Valorisation</span>
+                                </a>
+                            </div>
+                            <div class="col-md-2 col-6 mb-3">
+                                <a th:href="@{/stocks/mouvements}" class="btn btn-lg btn-outline-secondary w-100 h-100 d-flex flex-column justify-content-center py-4">
+                                    <i class="fas fa-exchange-alt fa-2x mb-2"></i>
+                                    <span>Mouvements</span>
+                                </a>
+                            </div>
+                            <div class="col-md-2 col-6 mb-3">
+                                <a th:href="@{/stocks/lots}" class="btn btn-lg btn-outline-warning w-100 h-100 d-flex flex-column justify-content-center py-4">
+                                    <i class="fas fa-layer-group fa-2x mb-2"></i>
+                                    <span>Lots</span>
+                                </a>
+                            </div>
+                            <div class="col-md-2 col-6 mb-3">
+                                <a th:href="@{/stocks/cloture}" class="btn btn-lg btn-outline-danger w-100 h-100 d-flex flex-column justify-content-center py-4">
+                                    <i class="fas fa-lock fa-2x mb-2"></i>
+                                    <span>Clôture</span>
+                                </a>
+                            </div>
+                            <div class="col-md-2 col-6 mb-3">
+                                <a th:href="@{/inventaire}" class="btn btn-lg btn-outline-success w-100 h-100 d-flex flex-column justify-content-center py-4">
+                                    <i class="fas fa-clipboard-list fa-2x mb-2"></i>
+                                    <span>Inventaire</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

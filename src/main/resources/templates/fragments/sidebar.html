@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!-- Sidebar Fragment -->
+<div th:fragment="sidebar" class="sidebar" data-background-color="dark">
+    <div class="sidebar-logo">
+        <!-- Logo Header -->
+        <div class="logo-header" data-background-color="dark">
+            <a th:href="@{/home}" class="logo">
+                <img th:src="@{/img/kaiadmin/logo_light.svg}" alt="Gestion Stock" class="navbar-brand" height="20" />
+            </a>
+            <div class="nav-toggle">
+                <button class="btn btn-toggle toggle-sidebar">
+                    <i class="gg-menu-right"></i>
+                </button>
+                <button class="btn btn-toggle sidenav-toggler">
+                    <i class="gg-menu-left"></i>
+                </button>
+            </div>
+            <button class="topbar-toggler more">
+                <i class="gg-more-vertical-alt"></i>
+            </button>
+        </div>
+        <!-- End Logo Header -->
+    </div>
+    <div class="sidebar-wrapper scrollbar scrollbar-inner">
+        <div class="sidebar-content">
+            <ul class="nav nav-secondary">
+                <!-- Dashboard -->
+                <li class="nav-item" th:classappend="${currentPage == 'dashboard'} ? 'active' : ''">
+                    <a th:href="@{/home}">
+                        <i class="fas fa-home"></i>
+                        <p>Dashboard</p>
+                    </a>
+                </li>
+
+                <!-- Fournisseurs - Accès direct -->
+                <li class="nav-item" th:classappend="${currentPage == 'fournisseurs'} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_ACHATS', 'RESP_ACHAT', 'ACHETEUR')">
+                    <a th:href="@{/fournisseurs}">
+                        <i class="fas fa-truck"></i>
+                        <p>Fournisseurs</p>
+                    </a>
+                </li>
+
+                <!-- Section: Achats - Visible pour les acheteurs et supérieurs -->
+                <li class="nav-section" sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_ACHATS', 'RESP_ACHAT', 'ACHETEUR')">
+                    <span class="sidebar-mini-icon">
+                        <i class="fa fa-ellipsis-h"></i>
+                    </span>
+                    <h4 class="text-section">Achats</h4>
+                </li>
+                
+                <li class="nav-item" th:classappend="${currentPage != null and currentPage.startsWith('achats')} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_ACHATS', 'RESP_ACHAT', 'ACHETEUR')">
+                    <a data-bs-toggle="collapse" href="#achatsMenu">
+                        <i class="fas fa-shopping-cart"></i>
+                        <p>Gestion Achats</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="achatsMenu" th:classappend="${currentPage != null and currentPage.startsWith('achats')} ? 'show' : ''">
+                        <ul class="nav nav-collapse">
+                            <li th:classappend="${currentPage == 'achats-demandes'} ? 'active' : ''">
+                                <a th:href="@{/demandes-achat}">
+                                    <span class="sub-item">Demandes d'Achat</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'achats-consultations'} ? 'active' : ''">
+                                <a th:href="@{/consultations-proforma}">
+                                    <span class="sub-item">Consultations Proforma</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'achats-proformas'} ? 'active' : ''">
+                                <a th:href="@{/proformas}">
+                                    <span class="sub-item">Proformas</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'achats-commandes'} ? 'active' : ''">
+                                <a th:href="@{/bons-commande}">
+                                    <span class="sub-item">Bons de Commande</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'achats-receptions'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_LOGISTIQUE', 'RESP_DEPOT', 'MAGASINIER', 'ACHETEUR', 'RESP_ACHAT')">
+                                <a th:href="@{/bons-reception}">
+                                    <span class="sub-item">Bons de Réception</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'achats-factures'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_ACHATS', 'DIRECTEUR_FINANCIER', 'CHEF_COMPTABLE', 'COMPTABLE')">
+                                <a th:href="@{/factures-fournisseur}">
+                                    <span class="sub-item">Factures Fournisseurs</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'achats-approbations'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_FINANCIER', 'RESP_ACHAT')">
+                                <a th:href="@{/approbations}">
+                                    <span class="sub-item">Approbations</span>
+                                    <span class="badge bg-warning badge-count" th:if="${approbationsEnAttente > 0}" th:text="${approbationsEnAttente}"></span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'achats-signatures'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_FINANCIER')">
+                                <a th:href="@{/signatures-bc}">
+                                    <span class="sub-item">Signatures BC</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <!-- Section: Finance - Visible pour DAF, Comptables -->
+                <li class="nav-section" sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_FINANCIER', 'CHEF_COMPTABLE', 'COMPTABLE')">
+                    <span class="sidebar-mini-icon">
+                        <i class="fa fa-ellipsis-h"></i>
+                    </span>
+                    <h4 class="text-section">Finance</h4>
+                </li>
+
+                <li class="nav-item" th:classappend="${currentPage != null and currentPage.startsWith('finance')} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_FINANCIER', 'CHEF_COMPTABLE', 'COMPTABLE')">
+                    <a data-bs-toggle="collapse" href="#financeMenu">
+                        <i class="fas fa-calculator"></i>
+                        <p>Gestion Finance</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="financeMenu" th:classappend="${currentPage != null and currentPage.startsWith('finance')} ? 'show' : ''">
+                        <ul class="nav nav-collapse">
+                            <li th:classappend="${currentPage == 'finance-engagements'} ? 'active' : ''">
+                                <a th:href="@{/engagements}">
+                                    <span class="sub-item">Engagements budgétaires</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'finance-rapprochement'} ? 'active' : ''">
+                                <a th:href="@{/rapprochement}">
+                                    <span class="sub-item">Rapprochement 3-Way</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'finance-blocages'} ? 'active' : ''">
+                                <a th:href="@{/blocages-factures}">
+                                    <span class="sub-item">Blocages factures</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <!-- Section: Ventes - Visible pour les commerciaux et supérieurs -->
+                <li class="nav-section" sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_VENTES', 'RESP_COMMERCIAL', 'COMMERCIAL')">
+                    <span class="sidebar-mini-icon">
+                        <i class="fa fa-ellipsis-h"></i>
+                    </span>
+                    <h4 class="text-section">Ventes</h4>
+                </li>
+
+                <li class="nav-item" th:classappend="${currentPage != null and currentPage.startsWith('ventes')} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_VENTES', 'RESP_COMMERCIAL', 'COMMERCIAL')">
+                    <a data-bs-toggle="collapse" href="#ventesMenu">
+                        <i class="fas fa-cash-register"></i>
+                        <p>Gestion Ventes</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="ventesMenu" th:classappend="${currentPage != null and currentPage.startsWith('ventes')} ? 'show' : ''">
+                        <ul class="nav nav-collapse">
+                            <li th:classappend="${currentPage == 'ventes-dashboard'} ? 'active' : ''">
+                                <a th:href="@{/ventes}">
+                                    <span class="sub-item">Dashboard Ventes</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'ventes-clients'} ? 'active' : ''">
+                                <a th:href="@{/clients}">
+                                    <span class="sub-item">Clients</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'ventes-devis'} ? 'active' : ''">
+                                <a th:href="@{/ventes/devis}">
+                                    <span class="sub-item">Devis Clients</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'ventes-commandes'} ? 'active' : ''">
+                                <a th:href="@{/ventes/commandes}">
+                                    <span class="sub-item">Commandes Clients</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'ventes-livraisons'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_LOGISTIQUE', 'RESP_DEPOT', 'PREPARATEUR', 'MAGASINIER')">
+                                <a th:href="@{/ventes/livraisons}">
+                                    <span class="sub-item">Livraisons</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'ventes-factures'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_VENTES', 'DIRECTEUR_FINANCIER', 'CHEF_COMPTABLE', 'COMPTABLE')">
+                                <a th:href="@{/ventes/factures}">
+                                    <span class="sub-item">Factures Clients</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'ventes-paiements'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_VENTES', 'DIRECTEUR_FINANCIER', 'CHEF_COMPTABLE', 'COMPTABLE', 'TRESORIER')">
+                                <a th:href="@{/ventes/paiements}">
+                                    <span class="sub-item">Paiements Clients</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'ventes-avoirs'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_VENTES', 'DIRECTEUR_FINANCIER', 'CHEF_COMPTABLE', 'RESP_COMMERCIAL', 'COMPTABLE')">
+                                <a th:href="@{/ventes/avoirs}">
+                                    <span class="sub-item">Avoirs</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <!-- Section: Stock - Visible pour logistique et personnes autorisées -->
+                <li class="nav-section" sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_LOGISTIQUE', 'RESP_STOCK', 'RESP_DEPOT', 'MAGASINIER', 'PREPARATEUR', 'COMMERCIAL', 'ACHETEUR', 'DIRECTEUR_FINANCIER')">
+                    <span class="sidebar-mini-icon">
+                        <i class="fa fa-ellipsis-h"></i>
+                    </span>
+                    <h4 class="text-section">Stock</h4>
+                </li>
+
+                <!-- Gestion Stock Unifié -->
+                <li class="nav-item" th:classappend="${currentPage != null and (currentPage.startsWith('stock') or currentPage.startsWith('article') or currentPage.startsWith('depot') or currentPage.startsWith('famille'))} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_LOGISTIQUE', 'RESP_STOCK', 'RESP_DEPOT', 'MAGASINIER', 'PREPARATEUR', 'COMMERCIAL', 'ACHETEUR', 'DIRECTEUR_FINANCIER')">
+                    <a data-bs-toggle="collapse" href="#stockUnifieMenu">
+                        <i class="fas fa-warehouse"></i>
+                        <p>Gestion Stock</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="stockUnifieMenu" th:classappend="${currentPage != null and (currentPage.startsWith('stock') or currentPage.startsWith('article') or currentPage.startsWith('depot') or currentPage.startsWith('famille'))} ? 'show' : ''">
+                        <ul class="nav nav-collapse">
+                            <!-- Tableau de bord stock -->
+                            <li th:classappend="${currentPage == 'stocks-dashboard'} ? 'active' : ''">
+                                <a th:href="@{/stocks}">
+                                    <span class="sub-item">Tableau de Bord</span>
+                                </a>
+                            </li>
+                            <!-- Référentiels -->
+                            <li th:classappend="${currentPage == 'articles'} ? 'active' : ''">
+                                <a th:href="@{/articles}">
+                                    <span class="sub-item">Articles</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'familles'} ? 'active' : ''">
+                                <a th:href="@{/familles-articles}">
+                                    <span class="sub-item">Familles Articles</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'depots'} ? 'active' : ''">
+                                <a th:href="@{/depots}">
+                                    <span class="sub-item">Dépôts & Emplacements</span>
+                                </a>
+                            </li>
+                            <!-- Articles en stock -->
+                            <li th:classappend="${currentPage == 'stocks-articles'} ? 'active' : ''">
+                                <a th:href="@{/stocks/articles}">
+                                    <span class="sub-item">État des Stocks</span>
+                                </a>
+                            </li>
+                            <!-- Mouvements -->
+                            <li th:classappend="${currentPage == 'stocks-mouvements'} ? 'active' : ''">
+                                <a th:href="@{/stocks/mouvements}">
+                                    <span class="sub-item">Mouvements</span>
+                                </a>
+                            </li>
+                            <!-- Transferts -->
+                            <li th:classappend="${currentPage == 'stocks-transferts'} ? 'active' : ''">
+                                <a th:href="@{/stocks/transferts}">
+                                    <span class="sub-item">Transferts</span>
+                                </a>
+                            </li>
+                            <!-- Ajustements -->
+                            <li th:classappend="${currentPage == 'stocks-ajustements'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_LOGISTIQUE', 'RESP_STOCK', 'RESP_DEPOT')">
+                                <a th:href="@{/stocks/ajustements}">
+                                    <span class="sub-item">Ajustements</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <!-- Valorisation & Analyse Stock -->
+                <li class="nav-item" th:classappend="${currentPage != null and currentPage.startsWith('stocks-') and currentPage != 'stocks-dashboard'} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_LOGISTIQUE', 'DIRECTEUR_FINANCIER', 'RESP_STOCK', 'RESP_DEPOT', 'COMPTABLE')">
+                    <a data-bs-toggle="collapse" href="#valorisationMenu">
+                        <i class="fas fa-chart-line"></i>
+                        <p>Valorisation Stock</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="valorisationMenu" th:classappend="${currentPage != null and currentPage.startsWith('stocks-') and currentPage != 'stocks-dashboard'} ? 'show' : ''">
+                        <ul class="nav nav-collapse">
+                            <li th:classappend="${currentPage == 'stocks-articles'} ? 'active' : ''">
+                                <a th:href="@{/stocks/articles}">
+                                    <span class="sub-item">État des Stocks</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'stocks-valorisation'} ? 'active' : ''">
+                                <a th:href="@{/stocks/valorisation}">
+                                    <span class="sub-item">Valorisation FIFO/LIFO/CMUP</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'stocks-lots'} ? 'active' : ''">
+                                <a th:href="@{/stocks/lots}">
+                                    <span class="sub-item">Gestion des Lots</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'stocks-cloture'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_FINANCIER', 'RESP_STOCK', 'RESP_DEPOT')">
+                                <a th:href="@{/stocks/cloture}">
+                                    <span class="sub-item">Clôture Mensuelle</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'stocks-rapports'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_FINANCIER', 'RESP_STOCK', 'RESP_DEPOT', 'COMPTABLE')">
+                                <a th:href="@{/stocks/rapports}">
+                                    <span class="sub-item">Rapports Valorisation</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <!-- Inventaire - Logistique uniquement -->
+                <li class="nav-item" th:classappend="${currentPage != null and currentPage.startsWith('inventaire')} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_LOGISTIQUE', 'RESP_STOCK', 'RESP_DEPOT', 'MAGASINIER')">
+                    <a data-bs-toggle="collapse" href="#inventaireMenu">
+                        <i class="fas fa-clipboard-list"></i>
+                        <p>Inventaire</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="inventaireMenu" th:classappend="${currentPage != null and currentPage.startsWith('inventaire')} ? 'show' : ''">
+                        <ul class="nav nav-collapse">
+                            <li th:classappend="${currentPage == 'inventaire-plans'} ? 'active' : ''">
+                                <a th:href="@{/inventaire/plans}">
+                                    <span class="sub-item">Plans d'Inventaire</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'inventaire-comptages'} ? 'active' : ''">
+                                <a th:href="@{/inventaire/comptages}">
+                                    <span class="sub-item">Comptages</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'inventaire-ecarts'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_LOGISTIQUE', 'RESP_STOCK')">
+                                <a th:href="@{/inventaire/ecarts}">
+                                    <span class="sub-item">Écarts</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <!-- Section: Trésorerie - Finance uniquement -->
+                <li class="nav-section" sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_FINANCIER', 'CHEF_COMPTABLE', 'COMPTABLE')">
+                    <span class="sidebar-mini-icon">
+                        <i class="fa fa-ellipsis-h"></i>
+                    </span>
+                    <h4 class="text-section">Trésorerie</h4>
+                </li>
+
+                <li class="nav-item" th:classappend="${currentPage != null and currentPage.startsWith('tresorerie')} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_FINANCIER', 'CHEF_COMPTABLE', 'COMPTABLE')">
+                    <a data-bs-toggle="collapse" href="#tresorerieMenu">
+                        <i class="fas fa-money-bill-wave"></i>
+                        <p>Gestion Trésorerie</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="tresorerieMenu" th:classappend="${currentPage != null and currentPage.startsWith('tresorerie')} ? 'show' : ''">
+                        <ul class="nav nav-collapse">
+                            <li th:classappend="${currentPage == 'tresorerie-caisses'} ? 'active' : ''">
+                                <a th:href="@{/tresorerie/caisses}">
+                                    <span class="sub-item">Caisses</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'tresorerie-mouvements'} ? 'active' : ''">
+                                <a th:href="@{/tresorerie/mouvements}">
+                                    <span class="sub-item">Mouvements Caisse</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'tresorerie-paiements-clients'} ? 'active' : ''">
+                                <a th:href="@{/tresorerie/paiements-clients}">
+                                    <span class="sub-item">Paiements Clients</span>
+                                </a>
+                            </li>
+                            <li th:classappend="${currentPage == 'tresorerie-paiements-fournisseurs'} ? 'active' : ''">
+                                <a th:href="@{/tresorerie/paiements-fournisseurs}">
+                                    <span class="sub-item">Paiements Fournisseurs</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <!-- Section: Administration - Admin uniquement -->
+                <li class="nav-section" sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL')">
+                    <span class="sidebar-mini-icon">
+                        <i class="fa fa-ellipsis-h"></i>
+                    </span>
+                    <h4 class="text-section">Administration</h4>
+                </li>
+
+                <li class="nav-item" th:classappend="${currentPage != null and currentPage.startsWith('admin')} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL')">
+                    <a data-bs-toggle="collapse" href="#adminMenu">
+                        <i class="fas fa-cogs"></i>
+                        <p>Paramètres</p>
+                        <span class="caret"></span>
+                    </a>
+                    <div class="collapse" id="adminMenu" th:classappend="${currentPage != null and currentPage.startsWith('admin')} ? 'show' : ''">
+                        <ul class="nav nav-collapse">
+                            <!-- Utilisateurs -->
+                            <li th:classappend="${currentPage != null and currentPage.startsWith('admin-utilisateurs')} ? 'active' : ''"
+                                sec:authorize="hasRole('ADMIN')">
+                                <a data-bs-toggle="collapse" href="#subnavUtilisateurs">
+                                    <span class="sub-item">Utilisateurs</span>
+                                    <span class="caret"></span>
+                                </a>
+                                <div class="collapse" id="subnavUtilisateurs" th:classappend="${currentPage != null and currentPage.startsWith('admin-utilisateurs')} ? 'show' : ''">
+                                    <ul class="nav nav-collapse subnav">
+                                        <li th:classappend="${currentPage == 'admin-utilisateurs-list'} ? 'active' : ''">
+                                            <a th:href="@{/admin/utilisateurs}">
+                                                <span class="sub-item">Liste</span>
+                                            </a>
+                                        </li>
+                                        <li th:classappend="${currentPage == 'admin-utilisateurs-form'} ? 'active' : ''">
+                                            <a th:href="@{/admin/utilisateurs/new}">
+                                                <span class="sub-item">Insérer</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            <!-- Rôles & Permissions -->
+                            <li th:classappend="${currentPage != null and currentPage.startsWith('admin-roles')} ? 'active' : ''"
+                                sec:authorize="hasRole('ADMIN')">
+                                <a data-bs-toggle="collapse" href="#subnavRoles">
+                                    <span class="sub-item">Rôles & Permissions</span>
+                                    <span class="caret"></span>
+                                </a>
+                                <div class="collapse" id="subnavRoles" th:classappend="${currentPage != null and currentPage.startsWith('admin-roles')} ? 'show' : ''">
+                                    <ul class="nav nav-collapse subnav">
+                                        <li th:classappend="${currentPage == 'admin-roles-list'} ? 'active' : ''">
+                                            <a th:href="@{/admin/roles}">
+                                                <span class="sub-item">Liste</span>
+                                            </a>
+                                        </li>
+                                        <li th:classappend="${currentPage == 'admin-roles-form'} ? 'active' : ''">
+                                            <a th:href="@{/admin/roles/new}">
+                                                <span class="sub-item">Insérer</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            <!-- Sites -->
+                            <li th:classappend="${currentPage != null and currentPage.startsWith('admin-sites')} ? 'active' : ''">
+                                <a data-bs-toggle="collapse" href="#subnavSites">
+                                    <span class="sub-item">Sites</span>
+                                    <span class="caret"></span>
+                                </a>
+                                <div class="collapse" id="subnavSites" th:classappend="${currentPage != null and currentPage.startsWith('admin-sites')} ? 'show' : ''">
+                                    <ul class="nav nav-collapse subnav">
+                                        <li th:classappend="${currentPage == 'admin-sites-list'} ? 'active' : ''">
+                                            <a th:href="@{/admin/sites}">
+                                                <span class="sub-item">Liste</span>
+                                            </a>
+                                        </li>
+                                        <li th:classappend="${currentPage == 'admin-sites-form'} ? 'active' : ''">
+                                            <a th:href="@{/admin/sites/new}">
+                                                <span class="sub-item">Insérer</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            <!-- Entités Légales -->
+                            <li th:classappend="${currentPage != null and currentPage.startsWith('admin-entites')} ? 'active' : ''">
+                                <a data-bs-toggle="collapse" href="#subnavEntites">
+                                    <span class="sub-item">Entités Légales</span>
+                                    <span class="caret"></span>
+                                </a>
+                                <div class="collapse" id="subnavEntites" th:classappend="${currentPage != null and currentPage.startsWith('admin-entites')} ? 'show' : ''">
+                                    <ul class="nav nav-collapse subnav">
+                                        <li th:classappend="${currentPage == 'admin-entites-list'} ? 'active' : ''">
+                                            <a th:href="@{/admin/entites-legales}">
+                                                <span class="sub-item">Liste</span>
+                                            </a>
+                                        </li>
+                                        <li th:classappend="${currentPage == 'admin-entites-form'} ? 'active' : ''">
+                                            <a th:href="@{/admin/entites-legales/new}">
+                                                <span class="sub-item">Insérer</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            <!-- Départements -->
+                            <li th:classappend="${currentPage != null and currentPage.startsWith('admin-departements')} ? 'active' : ''">
+                                <a data-bs-toggle="collapse" href="#subnavDepartements">
+                                    <span class="sub-item">Départements</span>
+                                    <span class="caret"></span>
+                                </a>
+                                <div class="collapse" id="subnavDepartements" th:classappend="${currentPage != null and currentPage.startsWith('admin-departements')} ? 'show' : ''">
+                                    <ul class="nav nav-collapse subnav">
+                                        <li th:classappend="${currentPage == 'admin-departements-list'} ? 'active' : ''">
+                                            <a th:href="@{/admin/departements}">
+                                                <span class="sub-item">Liste</span>
+                                            </a>
+                                        </li>
+                                        <li th:classappend="${currentPage == 'admin-departements-form'} ? 'active' : ''">
+                                            <a th:href="@{/admin/departements/new}">
+                                                <span class="sub-item">Insérer</span>
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </li>
+                            <!-- Journal d'Audit (pas de sous-menu car lecture seule) -->
+                            <li th:classappend="${currentPage == 'admin-audit'} ? 'active' : ''"
+                                sec:authorize="hasAnyRole('ADMIN', 'AUDITEUR')">
+                                <a th:href="@{/admin/audit}">
+                                    <span class="sub-item">Journal d'Audit</span>
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </li>
+
+                <!-- Rapports - Directeurs et Auditeurs -->
+                <li class="nav-item" th:classappend="${currentPage == 'rapports'} ? 'active' : ''"
+                    sec:authorize="hasAnyRole('ADMIN', 'DIRECTEUR_GENERAL', 'DIRECTEUR_ACHATS', 'DIRECTEUR_VENTES', 'DIRECTEUR_LOGISTIQUE', 'DIRECTEUR_FINANCIER', 'AUDITEUR')">
+                    <a th:href="@{/rapports}">
+                        <i class="fas fa-chart-bar"></i>
+                        <p>Rapports</p>
+                        <span class="badge badge-info">KPI</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+</html>

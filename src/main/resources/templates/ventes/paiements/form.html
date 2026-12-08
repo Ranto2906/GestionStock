@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Nouvel Encaissement</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-money-bill-wave me-2"></i>Nouvel encaissement
+            </h1>
+            <a th:href="@{/ventes/paiements}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour
+            </a>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <form th:action="@{/ventes/paiements/enregistrer}" method="post" id="paiementForm">
+            <div class="row">
+                <!-- Formulaire principal -->
+                <div class="col-lg-8">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Informations du paiement</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label" for="client">Client *</label>
+                                    <select class="form-select" id="client" name="client.idClient" required onchange="chargerFactures()">
+                                        <option value="">Sélectionner un client</option>
+                                        <option th:each="c : ${clients}" th:value="${c.idClient}" 
+                                                th:text="${c.raisonSociale}"
+                                                th:selected="${paiement?.client?.idClient == c.idClient}"></option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label" for="datePaiement">Date du paiement *</label>
+                                    <input type="date" class="form-control" id="datePaiement" name="datePaiement" 
+                                           th:value="${paiement?.datePaiement != null ? #temporals.format(paiement.datePaiement, 'yyyy-MM-dd') : #temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}" required />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label" for="montant">Montant *</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="montant" name="montant" 
+                                               th:value="${paiement?.montant}" min="0" step="0.01" required />
+                                        <span class="input-group-text">Ar</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label" for="modePaiement">Mode de paiement *</label>
+                                    <select class="form-select" id="modePaiement" name="modePaiement" required>
+                                        <option value="">Sélectionner</option>
+                                        <option value="ESPECES" th:selected="${paiement?.modePaiement == 'ESPECES'}">Espèces</option>
+                                        <option value="CHEQUE" th:selected="${paiement?.modePaiement == 'CHEQUE'}">Chèque</option>
+                                        <option value="VIREMENT" th:selected="${paiement?.modePaiement == 'VIREMENT'}">Virement</option>
+                                        <option value="CARTE" th:selected="${paiement?.modePaiement == 'CARTE'}">Carte bancaire</option>
+                                        <option value="MOBILE" th:selected="${paiement?.modePaiement == 'MOBILE'}">Mobile Money</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label" for="referencePaiement">Référence paiement</label>
+                                    <input type="text" class="form-control" id="referencePaiement" name="referencePaiement" 
+                                           th:value="${paiement?.referencePaiement}" placeholder="N° chèque, réf. virement..." />
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="commentaire">Observations</label>
+                                <textarea class="form-control" id="commentaire" name="commentaire" rows="2" th:text="${paiement?.commentaire}"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Affectation aux factures -->
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Affectation aux factures</h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="facturesContainer">
+                                <p class="text-muted text-center py-3">Sélectionnez un client pour voir ses factures impayées</p>
+                            </div>
+                            
+                            <input type="hidden" name="factureClient.idFactureClient" id="factureId" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Résumé et actions -->
+                <div class="col-lg-4">
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Résumé</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Client:</span>
+                                <strong id="resumeClient">-</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Montant:</span>
+                                <strong id="resumeMontant">0.00 Ar</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Mode:</span>
+                                <strong id="resumeMode">-</strong>
+                            </div>
+                            <hr/>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Total impayé client:</span>
+                                <strong id="totalImpaye" class="text-danger">0.00 Ar</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card shadow mb-4">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-primary">Actions</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-check me-1"></i>Enregistrer le paiement
+                                </button>
+                                <a th:href="@{/ventes/paiements}" class="btn btn-secondary">
+                                    <i class="fas fa-times me-1"></i>Annuler
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script th:inline="javascript">
+    // Mise à jour du résumé
+    document.getElementById('client').addEventListener('change', function() {
+        const option = this.options[this.selectedIndex];
+        document.getElementById('resumeClient').textContent = option.value ? option.text : '-';
+    });
+    
+    document.getElementById('montant').addEventListener('input', function() {
+        const montant = parseFloat(this.value) || 0;
+        document.getElementById('resumeMontant').textContent = montant.toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' Ar';
+    });
+    
+    document.getElementById('modePaiement').addEventListener('change', function() {
+        const option = this.options[this.selectedIndex];
+        document.getElementById('resumeMode').textContent = option.value ? option.text : '-';
+    });
+
+    function chargerFactures() {
+        const clientId = document.getElementById('client').value;
+        const container = document.getElementById('facturesContainer');
+        
+        if (!clientId) {
+            container.innerHTML = '<p class="text-muted text-center py-3">Sélectionnez un client pour voir ses factures impayées</p>';
+            document.getElementById('totalImpaye').textContent = '0.00 Ar';
+            return;
+        }
+        
+        container.innerHTML = '<p class="text-center py-3"><i class="fas fa-spinner fa-spin"></i> Chargement...</p>';
+        
+        fetch('/ventes/paiements/api/factures-client/' + clientId)
+            .then(response => response.json())
+            .then(data => {
+                if (data.factures && data.factures.length > 0) {
+                    let html = '<div class="table-responsive"><table class="table table-sm table-bordered"><thead class="table-light">';
+                    html += '<tr><th></th><th>Facture</th><th>Date</th><th>Échéance</th><th class="text-end">Montant</th><th class="text-end">Reste dû</th></tr></thead><tbody>';
+                    
+                    let totalImpaye = 0;
+                    data.factures.forEach(function(fac) {
+                        const reste = fac.montantTtc - (fac.montantPaye || 0);
+                        totalImpaye += reste;
+                        const isLate = fac.dateEcheance && new Date(fac.dateEcheance) < new Date();
+                        
+                        html += `<tr>
+                            <td class="text-center">
+                                <input type="radio" name="factureSelection" value="${fac.idFactureClient}" 
+                                       onchange="selectFacture(${fac.idFactureClient}, ${reste})" />
+                            </td>
+                            <td>${fac.numeroFacture}</td>
+                            <td>${formatDate(fac.dateFacture)}</td>
+                            <td>${formatDate(fac.dateEcheance)} ${isLate ? '<i class="fas fa-exclamation-circle text-danger"></i>' : ''}</td>
+                            <td class="text-end">${formatMontant(fac.montantTtc)}</td>
+                            <td class="text-end ${reste > 0 ? 'text-danger fw-bold' : ''}">${formatMontant(reste)}</td>
+                        </tr>`;
+                    });
+                    
+                    html += '</tbody></table></div>';
+                    container.innerHTML = html;
+                    document.getElementById('totalImpaye').textContent = formatMontant(totalImpaye);
+                } else {
+                    container.innerHTML = '<div class="alert alert-success"><i class="fas fa-check-circle me-1"></i>Ce client n\'a aucune facture impayée</div>';
+                    document.getElementById('totalImpaye').textContent = '0.00 Ar';
+                }
+            })
+            .catch(error => {
+                container.innerHTML = '<div class="alert alert-danger">Erreur lors du chargement des factures</div>';
+            });
+    }
+    
+    function selectFacture(factureId, montantRestant) {
+        document.getElementById('factureId').value = factureId;
+        // Pré-remplir le montant avec le reste dû
+        const montantInput = document.getElementById('montant');
+        if (!montantInput.value || montantInput.value == 0) {
+            montantInput.value = montantRestant.toFixed(2);
+            document.getElementById('resumeMontant').textContent = formatMontant(montantRestant);
+        }
+    }
+    
+    function formatDate(dateStr) {
+        if (!dateStr) return '-';
+        const date = new Date(dateStr);
+        return date.toLocaleDateString('fr-FR');
+    }
+    
+    function formatMontant(montant) {
+        return (montant || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Ar';
+    }
+</script>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Détails Paiement</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-receipt me-2"></i>
+                <span th:text="${paiement.numeroPaiement}">PAYCLI-0001</span>
+            </h1>
+            <div>
+                <a th:href="@{/ventes/paiements/{id}/recu(id=${paiement.idPaiementClient})}" 
+                   class="btn btn-info me-2" target="_blank">
+                    <i class="fas fa-print me-1"></i>Imprimer Reçu
+                </a>
+                <a th:href="@{/ventes/paiements}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Retour
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Informations Paiement -->
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-info-circle me-1"></i>Informations du Paiement
+                        </h6>
+                        <span th:class="'badge ' + 
+                            (${paiement.statut == 'VALIDE'} ? 'bg-success' : 
+                            (${paiement.statut == 'RAPPROCHE'} ? 'bg-info' : 
+                            (${paiement.statut == 'ANNULE'} ? 'bg-danger' : 'bg-warning')))"
+                              th:text="${paiement.statut}">VALIDE</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <table class="table table-borderless">
+                                    <tr>
+                                        <th class="text-muted" style="width: 40%;">N° Paiement</th>
+                                        <td class="fw-bold" th:text="${paiement.numeroPaiement}">PAYCLI-0001</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">Date</th>
+                                        <td th:text="${#temporals.format(paiement.datePaiement, 'dd/MM/yyyy')}">01/01/2026</td>
+                                    </tr>
+                                    <tr>
+                                        <th class="text-muted">Mode</th>
+                                        <td>
+                                            <span th:switch="${paiement.modePaiement}">
+                                                <span th:case="'ESPECES'"><i class="fas fa-coins text-success me-1"></i>Espèces</span>
+                                                <span th:case="'CHEQUE'"><i class="fas fa-money-check text-primary me-1"></i>Chèque</span>
+                                                <span th:case="'VIREMENT'"><i class="fas fa-university text-info me-1"></i>Virement</span>
+                                                <span th:case="'CARTE'"><i class="fas fa-credit-card text-warning me-1"></i>Carte</span>
+                                                <span th:case="'MOBILE'"><i class="fas fa-mobile-alt text-secondary me-1"></i>Mobile Money</span>
+                                                <span th:case="*" th:text="${paiement.modePaiement}">Autre</span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${paiement.referencePaiement}">
+                                        <th class="text-muted">Référence</th>
+                                        <td th:text="${paiement.referencePaiement}">CHQ-123456</td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-borderless">
+                                    <tr>
+                                        <th class="text-muted" style="width: 40%;">Montant</th>
+                                        <td class="fw-bold text-success fs-4" 
+                                            th:text="${#numbers.formatDecimal(paiement.montant, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</td>
+                                    </tr>
+                                    <tr th:if="${paiement.caisse}">
+                                        <th class="text-muted">Caisse</th>
+                                        <td th:text="${paiement.caisse.nomCaisse}">Caisse Principale</td>
+                                    </tr>
+                                    <tr th:if="${paiement.enregistrePar}">
+                                        <th class="text-muted">Enregistré par</th>
+                                        <td th:text="${paiement.enregistrePar.nomComplet}">Jean Dupont</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Commentaire -->
+                        <div th:if="${paiement.commentaire}" class="mt-3 p-3 bg-light rounded">
+                            <strong><i class="fas fa-comment me-1"></i>Commentaire :</strong>
+                            <p class="mb-0 mt-2" th:text="${paiement.commentaire}">Commentaire</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Facture associée -->
+                <div class="card shadow mb-4" th:if="${paiement.factureClient}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-file-invoice me-1"></i>Facture Associée
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>N° Facture</th>
+                                        <th>Date</th>
+                                        <th>Montant TTC</th>
+                                        <th>Déjà payé</th>
+                                        <th>Reste à payer</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <a th:href="@{/ventes/factures/{id}(id=${paiement.factureClient.idFactureClient})}"
+                                               th:text="${paiement.factureClient.numeroFacture}">FAC-0001</a>
+                                        </td>
+                                        <td th:text="${#temporals.format(paiement.factureClient.dateFacture, 'dd/MM/yyyy')}">01/01/2026</td>
+                                        <td th:text="${#numbers.formatDecimal(paiement.factureClient.montantTtc, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td th:text="${#numbers.formatDecimal(paiement.factureClient.montantPaye ?: 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td th:text="${#numbers.formatDecimal(paiement.factureClient.resteAPayer ?: 0, 0, 'COMMA', 0, 'POINT')} + ' Ar'">0 Ar</td>
+                                        <td>
+                                            <a th:href="@{/ventes/factures/{id}(id=${paiement.factureClient.idFactureClient})}" 
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar - Client et Actions -->
+            <div class="col-lg-4">
+                <!-- Client -->
+                <div class="card shadow mb-4" th:if="${paiement.factureClient?.client}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-user me-1"></i>Client
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <h5 th:text="${paiement.factureClient.client.raisonSociale}">Client X</h5>
+                        <p class="text-muted mb-1">
+                            <i class="fas fa-id-badge me-1"></i>
+                            <span th:text="${paiement.factureClient.client.codeClient}">CLI-0001</span>
+                        </p>
+                        <p class="mb-1" th:if="${paiement.factureClient.client.telephone}">
+                            <i class="fas fa-phone me-1"></i>
+                            <span th:text="${paiement.factureClient.client.telephone}">+261...</span>
+                        </p>
+                        <p class="mb-0" th:if="${paiement.factureClient.client.email}">
+                            <i class="fas fa-envelope me-1"></i>
+                            <span th:text="${paiement.factureClient.client.email}">client@email.com</span>
+                        </p>
+                        <hr>
+                        <a th:href="@{/clients/{id}(id=${paiement.factureClient.client.idClient})}" 
+                           class="btn btn-sm btn-outline-primary w-100">
+                            <i class="fas fa-external-link-alt me-1"></i>Voir la fiche client
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-cogs me-1"></i>Actions
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/ventes/paiements/{id}/recu(id=${paiement.idPaiementClient})}" 
+                               class="btn btn-info" target="_blank">
+                                <i class="fas fa-print me-1"></i>Imprimer le reçu
+                            </a>
+                            
+                            <button th:if="${paiement.statut == 'VALIDE'}" 
+                                    class="btn btn-danger"
+                                    data-bs-toggle="modal" data-bs-target="#modalAnnuler">
+                                <i class="fas fa-times me-1"></i>Annuler le paiement
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Historique -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">
+                            <i class="fas fa-history me-1"></i>Historique
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline-sm">
+                            <div class="timeline-item">
+                                <span class="text-muted small" 
+                                      th:text="${#temporals.format(paiement.datePaiement, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                                <p class="mb-0">Paiement enregistré</p>
+                            </div>
+                            <div class="timeline-item" th:if="${paiement.statut == 'RAPPROCHE'}">
+                                <span class="text-muted small">Rapproché</span>
+                                <p class="mb-0">Paiement rapproché avec le relevé bancaire</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Annulation -->
+    <div class="modal fade" id="modalAnnuler" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/ventes/paiements/{id}/annuler(id=${paiement.idPaiementClient})}" method="post">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title"><i class="fas fa-exclamation-triangle me-1"></i>Annuler le paiement</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-circle me-1"></i>
+                            Cette action est irréversible. Le solde de la facture sera mis à jour.
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Motif d'annulation *</label>
+                            <textarea name="motif" class="form-control" rows="3" required
+                                      placeholder="Saisissez le motif d'annulation..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-times me-1"></i>Confirmer l'annulation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

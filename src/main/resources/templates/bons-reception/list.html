@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Bons de réception - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Bons de réception</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home"><a th:href="@{/}"><i class="icon-home"></i></a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Bons de réception</a></li>
+                </ul>
+            </div>
+
+            <!-- KPIs -->
+            <div class="row">
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-warning bubble-shadow-small">
+                                        <i class="fa fa-clock"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">En attente validation</p>
+                                        <h4 class="card-title" th:text="${stats.enAttente}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-success bubble-shadow-small">
+                                        <i class="fa fa-check-circle"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">Validés</p>
+                                        <h4 class="card-title" th:text="${stats.valides}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-danger bubble-shadow-small">
+                                        <i class="fa fa-exclamation-triangle"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">Écarts BL</p>
+                                        <h4 class="card-title" th:text="${stats.avecEcarts}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-info bubble-shadow-small">
+                                        <i class="fa fa-truck"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">Aujourd'hui</p>
+                                        <h4 class="card-title" th:text="${stats.aujourdhui}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtres -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title">Filtres</h4>
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+                            <i class="fa fa-filter"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="collapse" id="filterCollapse">
+                    <div class="card-body">
+                        <form th:action="@{/bons-reception}" method="get" class="row">
+                            <div class="col-md-2">
+                                <label class="form-label">Statut</label>
+                                <select name="statut" class="form-select">
+                                    <option value="">Tous</option>
+                                    <option value="EN_ATTENTE">En attente</option>
+                                    <option value="VALIDE">Validé</option>
+                                    <option value="REFUSE">Refusé</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Fournisseur</label>
+                                <select name="fournisseurId" class="form-select">
+                                    <option value="">Tous</option>
+                                    <option th:each="f : ${fournisseurs}" 
+                                            th:value="${f.id}" th:text="${f.nom}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Date début</label>
+                                <input type="date" name="dateDebut" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Date fin</label>
+                                <input type="date" name="dateFin" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Avec écart</label>
+                                <select name="avecEcart" class="form-select">
+                                    <option value="">Tous</option>
+                                    <option value="true">Oui</option>
+                                    <option value="false">Non</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa fa-search"></i> Filtrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des BR -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title">Liste des bons de réception</h4>
+                        <a th:href="@{/bons-reception/nouveau}" class="btn btn-primary">
+                            <i class="fa fa-plus"></i> Nouveau BR
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="tableBR" class="display table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>N° BR</th>
+                                    <th>N° Colis</th>
+                                    <th>BC associé</th>
+                                    <th>Fournisseur</th>
+                                    <th>Date réception</th>
+                                    <th>Statut</th>
+                                    <th>Conformité</th>
+                                    <th>Réceptionné par</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="br : ${receptions}">
+                                    <td>
+                                        <a th:href="@{/bons-reception/{id}(id=${br.idReception})}" 
+                                           th:text="${br.numeroReception}" class="fw-bold"></a>
+                                    </td>
+                                    <td th:text="${br.numeroColis ?: '-'}"></td>
+                                    <td>
+                                        <a th:href="@{/bons-commande/{id}(id=${br.bonCommande.idBonCommande})}"
+                                           th:text="${br.bonCommande.numeroBc}"></a>
+                                    </td>
+                                    <td th:text="${br.fournisseur.raisonSociale}"></td>
+                                    <td th:text="${#temporals.format(br.dateReception, 'dd/MM/yyyy')}"></td>
+                                    <td>
+                                        <span th:class="${'badge ' + 
+                                            (br.statut == 'EN_ATTENTE' ? 'bg-warning' : 
+                                            (br.statut == 'VALIDEE' ? 'bg-success' : 'bg-secondary'))}"
+                                              th:text="${br.statut}"></span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-secondary">
+                                            <i class="fa fa-check"></i> -
+                                        </span>
+                                    </td>
+                                    <td class="text-muted">-</td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <a th:href="@{/bons-reception/{id}(id=${br.idReception})}" 
+                                               class="btn btn-sm btn-info" title="Voir">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
+                                            <button th:if="${br.statut == 'EN_ATTENTE'}"
+                                                    type="button" class="btn btn-sm btn-success"
+                                                    th:onclick="'validerBR(' + ${br.idReception} + ')'" title="Valider">
+                                                <i class="fa fa-check"></i>
+                                            </button>
+                                            <a th:href="@{/bons-reception/{id}/print(id=${br.idReception})}" 
+                                               class="btn btn-sm btn-outline-secondary" title="Imprimer"
+                                               target="_blank">
+                                                <i class="fa fa-print"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerte écarts BL -->
+            <div class="alert alert-warning" th:if="${stats.avecEcarts > 0}">
+                <i class="fa fa-exclamation-triangle"></i>
+                <strong>Attention:</strong> <span th:text="${stats.avecEcarts}"></span> bon(s) de réception 
+                présentent des écarts avec le BL fournisseur. Ces écarts doivent être documentés et justifiés.
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Validation BR -->
+<div class="modal fade" id="modalValidation" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">Valider le bon de réception</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="brIdValidation">
+                <p>Confirmez-vous la validation de ce bon de réception ?</p>
+                <p class="text-muted small">Cette action déclenchera la mise à jour des stocks.</p>
+                <div class="form-group">
+                    <label class="form-label">Commentaire (optionnel)</label>
+                    <textarea id="commentaireValidation" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-success" onclick="confirmerValidation()">
+                    <i class="fa fa-check"></i> Valider
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script th:inline="none">
+    $(document).ready(function() {
+        $('#tableBR').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+            },
+            order: [[4, 'desc']],
+            pageLength: 25
+        });
+    });
+
+    function validerBR(id) {
+        $('#brIdValidation').val(id);
+        $('#commentaireValidation').val('');
+        new bootstrap.Modal(document.getElementById('modalValidation')).show();
+    }
+
+    function confirmerValidation() {
+        const id = $('#brIdValidation').val();
+        const commentaire = $('#commentaireValidation').val();
+        
+        fetch('/api/bons-reception/' + id + '/valider', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ commentaire: commentaire })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Bon de réception validé avec succès');
+                window.location.reload();
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        });
+    }
+</script>
+</th:block>
+</body>
+</html>

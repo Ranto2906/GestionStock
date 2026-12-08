@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Inventaire - Plans d'Inventaire</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Page Actions -->
+        <div class="d-flex justify-content-end mb-3">
+            <a th:href="@{/inventaire/plans/nouveau}" class="btn btn-primary btn-round">
+                <i class="fas fa-plus me-2"></i>Nouveau Plan d'Inventaire
+            </a>
+        </div>
+
+        <!-- Search Card -->
+        <div class="card card-round mb-4">
+            <div class="card-body">
+                <form th:action="@{/inventaire/plans}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Référence</label>
+                        <input type="text" name="reference" class="form-control" th:value="${param.reference}" placeholder="INV...">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Dépôt</label>
+                        <select name="idDepot" class="form-select">
+                            <option value="">Tous</option>
+                            <option th:each="d : ${depots}" th:value="${d.idDepot}" 
+                                    th:text="${d.nom}"
+                                    th:selected="${param.idDepot == d.idDepot}">Dépôt</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Statut</label>
+                        <select name="statut" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="PLANIFIE" th:selected="${param.statut == 'PLANIFIE'}">Planifié</option>
+                            <option value="EN_COURS" th:selected="${param.statut == 'EN_COURS'}">En cours</option>
+                            <option value="TERMINE" th:selected="${param.statut == 'TERMINE'}">Terminé</option>
+                            <option value="VALIDE" th:selected="${param.statut == 'VALIDE'}">Validé</option>
+                            <option value="ANNULE" th:selected="${param.statut == 'ANNULE'}">Annulé</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Type</label>
+                        <select name="type" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="COMPLET" th:selected="${param.type == 'COMPLET'}">Complet</option>
+                            <option value="TOURNANT" th:selected="${param.type == 'TOURNANT'}">Tournant</option>
+                            <option value="CYCLIQUE" th:selected="${param.type == 'CYCLIQUE'}">Cyclique</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-info btn-round">
+                            <i class="fas fa-search me-2"></i>Rechercher
+                        </button>
+                        <a th:href="@{/inventaire/plans}" class="btn btn-secondary btn-round">
+                            <i class="fas fa-times me-2"></i>Réinitialiser
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Plans Table -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-head-row">
+                    <div class="card-title">Liste des Plans d'Inventaire</div>
+                    <div class="card-tools">
+                        <span class="badge badge-info" th:text="${plans != null ? plans.size() : 0} + ' plan(s)'">0 plan(s)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-items-center mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Référence</th>
+                                <th>Libellé</th>
+                                <th>Dépôt</th>
+                                <th>Type</th>
+                                <th>Date Prévue</th>
+                                <th class="text-center">Progression</th>
+                                <th class="text-center">Statut</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="plan : ${plans}">
+                                <td>
+                                    <a th:href="@{/inventaire/plans/{id}(id=${plan.id})}" class="fw-bold text-primary"
+                                       th:text="${plan.reference}">INV001</a>
+                                </td>
+                                <td th:text="${plan.libelle ?: '-'}">Inventaire Annuel</td>
+                                <td th:text="${plan.depot?.nom ?: '-'}">Dépôt Principal</td>
+                                <td>
+                                    <span class="badge badge-secondary" th:text="${plan.typeInventaire ?: 'COMPLET'}">COMPLET</span>
+                                </td>
+                                <td th:text="${plan.datePrevue != null ? #temporals.format(plan.datePrevue, 'dd/MM/yyyy') : '-'}">01/01/2024</td>
+                                <td class="text-center">
+                                    <div class="progress" style="height: 10px; min-width: 100px;">
+                                        <div class="progress-bar bg-primary" role="progressbar" 
+                                             th:style="'width: ' + ${plan.tauxProgression ?: 0} + '%'"
+                                             th:attr="aria-valuenow=${plan.tauxProgression ?: 0}">
+                                        </div>
+                                    </div>
+                                    <small th:text="${plan.tauxProgression ?: 0} + '%'">0%</small>
+                                </td>
+                                <td class="text-center">
+                                    <span th:class="'badge ' + 
+                                          (${plan.statut == 'PLANIFIE'} ? 'badge-secondary' : 
+                                          (${plan.statut == 'EN_COURS'} ? 'badge-info' : 
+                                          (${plan.statut == 'TERMINE'} ? 'badge-warning' : 
+                                          (${plan.statut == 'VALIDE'} ? 'badge-success' : 'badge-danger'))))"
+                                          th:text="${plan.statut}">PLANIFIE</span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a th:href="@{/inventaire/plans/{id}(id=${plan.id})}" 
+                                           class="btn btn-sm btn-info" title="Voir">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a th:if="${plan.statut == 'PLANIFIE'}"
+                                           th:href="@{/inventaire/plans/{id}/edit(id=${plan.id})}" 
+                                           class="btn btn-sm btn-warning" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a th:if="${plan.statut == 'EN_COURS'}"
+                                           th:href="@{/inventaire/comptages/new?plan={id}(id=${plan.id})}" 
+                                           class="btn btn-sm btn-primary" title="Saisir Comptage">
+                                            <i class="fas fa-clipboard-check"></i>
+                                        </a>
+                                        <button th:if="${plan.statut == 'PLANIFIE'}"
+                                                type="button" class="btn btn-sm btn-success btn-start"
+                                                th:data-id="${plan.id}" title="Démarrer">
+                                            <i class="fas fa-play"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${plans == null or plans.empty}">
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="fas fa-clipboard-list fa-3x mb-3 d-block"></i>
+                                    Aucun plan d'inventaire trouvé
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script>
+            $(document).ready(function() {
+                $('.btn-start').on('click', function() {
+                    if(confirm('Voulez-vous démarrer cet inventaire ?')) {
+                        var id = $(this).data('id');
+                        window.location.href = '/inventaire/plans/' + id + '/start';
+                    }
+                });
+            });
+        </script>
+    </th:block>
+</body>
+</html>

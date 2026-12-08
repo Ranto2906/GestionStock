@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Détails Client</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <!-- En-tête -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-800">
+            <i class="fas fa-user-tie me-2"></i><span th:text="${client.raisonSociale}">Client</span>
+        </h1>
+        <div>
+            <a th:href="@{/clients/{id}/modifier(id=${client.idClient})}" class="btn btn-primary">
+                <i class="fas fa-edit me-1"></i>Modifier
+            </a>
+            <a th:href="@{/clients}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i>Retour à la liste
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Informations principales -->
+        <div class="col-lg-8">
+            <!-- Carte d'informations générales -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-info-circle me-1"></i>Informations générales
+                    </h6>
+                    <span th:class="${client.actif ? 'badge bg-success' : 'badge bg-danger'}"
+                          th:text="${client.actif ? 'Actif' : 'Inactif'}">Statut</span>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Code client:</strong><br/>
+                            <span th:text="${client.codeClient ?: '-'}">CODE</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Type de client:</strong><br/>
+                            <span th:text="${client.typeClient?.libelle ?: '-'}">Type</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Raison sociale:</strong><br/>
+                            <span th:text="${client.raisonSociale}">Raison sociale</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Conditions de paiement:</strong><br/>
+                            <span th:text="${client.conditionsPaiement ?: '-'}">Conditions</span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Plafond crédit:</strong><br/>
+                            <span th:if="${client.plafondCredit != null}" 
+                                  th:text="${#numbers.formatDecimal(client.plafondCredit, 0, 'COMMA', 2, 'POINT')} + ' Ar'">0 Ar</span>
+                            <span th:if="${client.plafondCredit == null}">Non défini</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Adresses -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-map-marker-alt me-1"></i>Adresses
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Adresse de facturation:</strong><br/>
+                            <span th:text="${client.adresseFacturation ?: '-'}">Adresse</span>
+                            <div th:if="${client.codePostal != null or client.ville != null}">
+                                <span th:if="${client.codePostal}" th:text="${client.codePostal}"></span> 
+                                <span th:if="${client.ville}" th:text="${client.ville}"></span>
+                            </div>
+                            <div th:if="${client.pays != null}">
+                                <span th:text="${client.pays}"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Adresse de livraison:</strong><br/>
+                            <span th:text="${client.adresseLivraison ?: 'Identique à facturation'}">Adresse</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-address-book me-1"></i>Contact
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <strong>Nom du contact:</strong><br/>
+                            <span th:text="${client.contactNom ?: '-'}">Nom</span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <strong>Téléphone:</strong><br/>
+                            <span th:if="${client.contactTelephone}">
+                                <a th:href="'tel:' + ${client.contactTelephone}" th:text="${client.contactTelephone}">Téléphone</a>
+                            </span>
+                            <span th:if="${client.contactTelephone == null}">-</span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <strong>Email:</strong><br/>
+                            <span th:if="${client.contactEmail}">
+                                <a th:href="'mailto:' + ${client.contactEmail}" th:text="${client.contactEmail}">Email</a>
+                            </span>
+                            <span th:if="${client.contactEmail == null}">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Commandes récentes -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-shopping-cart me-1"></i>Commandes récentes
+                    </h6>
+                    <a th:href="@{/ventes/commandes(clientId=${client.idClient})}" class="btn btn-sm btn-outline-primary">
+                        Voir toutes
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>N° Commande</th>
+                                    <th>Date</th>
+                                    <th class="text-end">Montant TTC</th>
+                                    <th class="text-center">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="cmd : ${commandes}" th:if="${commandes != null && !commandes.isEmpty()}">
+                                    <td>
+                                        <a th:href="@{/ventes/commandes/{id}(id=${cmd.idCommandeClient})}"
+                                           th:text="${cmd.numeroCommande}">CMD001</a>
+                                    </td>
+                                    <td th:text="${cmd.dateCommande != null ? #temporals.format(cmd.dateCommande, 'dd/MM/yyyy') : '-'}">01/01/2026</td>
+                                    <td class="text-end" th:text="${cmd.montantTtc != null ? #numbers.formatDecimal(cmd.montantTtc, 0, 'COMMA', 2, 'POINT') + ' Ar' : '-'}">0 Ar</td>
+                                    <td class="text-center">
+                                        <span class="badge"
+                                              th:classappend="${cmd.statut == 'BROUILLON' ? 'bg-secondary' : 
+                                                              (cmd.statut == 'VALIDEE' ? 'bg-primary' : 
+                                                              (cmd.statut == 'LIVREE' ? 'bg-success' : 
+                                                              (cmd.statut == 'ANNULEE' ? 'bg-danger' : 'bg-info')))}"
+                                              th:text="${cmd.statut}">Statut</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${commandes == null || commandes.isEmpty()}">
+                                    <td colspan="4" class="text-center text-muted">Aucune commande</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Factures récentes -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-file-invoice-dollar me-1"></i>Factures récentes
+                    </h6>
+                    <a th:href="@{/ventes/factures(clientId=${client.idClient})}" class="btn btn-sm btn-outline-primary">
+                        Voir toutes
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>N° Facture</th>
+                                    <th>Date</th>
+                                    <th>Échéance</th>
+                                    <th class="text-end">Montant TTC</th>
+                                    <th class="text-center">Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="fac : ${factures}" th:if="${factures != null && !factures.isEmpty()}">
+                                    <td>
+                                        <a th:href="@{/ventes/factures/{id}(id=${fac.idFactureClient})}"
+                                           th:text="${fac.numeroFacture}">FAC001</a>
+                                    </td>
+                                    <td th:text="${fac.dateFacture != null ? #temporals.format(fac.dateFacture, 'dd/MM/yyyy') : '-'}">01/01/2026</td>
+                                    <td th:text="${fac.dateEcheance != null ? #temporals.format(fac.dateEcheance, 'dd/MM/yyyy') : '-'}">01/02/2026</td>
+                                    <td class="text-end" th:text="${fac.montantTtc != null ? #numbers.formatDecimal(fac.montantTtc, 0, 'COMMA', 2, 'POINT') + ' Ar' : '-'}">0 Ar</td>
+                                    <td class="text-center">
+                                        <span class="badge"
+                                              th:classappend="${fac.statut == 'EMISE' ? 'bg-info' : 
+                                                              (fac.statut == 'PAYEE' ? 'bg-success' : 
+                                                              (fac.statut == 'PARTIELLEMENT_PAYEE' ? 'bg-warning' : 
+                                                              (fac.statut == 'ANNULEE' ? 'bg-danger' : 'bg-secondary')))}"
+                                              th:text="${fac.statut}">Statut</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${factures == null || factures.isEmpty()}">
+                                    <td colspan="5" class="text-center text-muted">Aucune facture</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne latérale - Statistiques et actions -->
+        <div class="col-lg-4">
+            <!-- Statistiques -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-bar me-1"></i>Statistiques
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Nombre de commandes:</strong>
+                        <span class="float-end" th:text="${statistiques?.nombreCommandes ?: 0}">0</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Total commandé:</strong>
+                        <span class="float-end" 
+                              th:text="${statistiques?.totalCommandes != null ? #numbers.formatDecimal(statistiques.totalCommandes, 0, 'COMMA', 2, 'POINT') + ' Ar' : '0 Ar'}">0 Ar</span>
+                    </div>
+                    <hr/>
+                    <div class="mb-3">
+                        <strong>Nombre de factures:</strong>
+                        <span class="float-end" th:text="${statistiques?.nombreFactures ?: 0}">0</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Total facturé:</strong>
+                        <span class="float-end"
+                              th:text="${statistiques?.totalFactures != null ? #numbers.formatDecimal(statistiques.totalFactures, 0, 'COMMA', 2, 'POINT') + ' Ar' : '0 Ar'}">0 Ar</span>
+                    </div>
+                    <hr/>
+                    <div class="mb-3">
+                        <strong>Montant payé:</strong>
+                        <span class="float-end text-success"
+                              th:text="${statistiques?.totalPaye != null ? #numbers.formatDecimal(statistiques.totalPaye, 0, 'COMMA', 2, 'POINT') + ' Ar' : '0 Ar'}">0 Ar</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Encours client:</strong>
+                        <span class="float-end text-danger"
+                              th:text="${statistiques?.encours != null ? #numbers.formatDecimal(statistiques.encours, 0, 'COMMA', 2, 'POINT') + ' Ar' : '0 Ar'}">0 Ar</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions rapides -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-bolt me-1"></i>Actions rapides
+                    </h6>
+                </div>
+                <div class="card-body d-grid gap-2">
+                    <a th:href="@{/ventes/devis/nouveau(clientId=${client.idClient})}" class="btn btn-outline-primary">
+                        <i class="fas fa-file-alt me-1"></i>Créer un devis
+                    </a>
+                    <a th:href="@{/ventes/commandes/nouvelle(clientId=${client.idClient})}" class="btn btn-outline-success">
+                        <i class="fas fa-shopping-cart me-1"></i>Créer une commande
+                    </a>
+                    <a th:href="@{/ventes/paiements/nouveau(clientId=${client.idClient})}" class="btn btn-outline-info">
+                        <i class="fas fa-money-bill me-1"></i>Enregistrer un paiement
+                    </a>
+                </div>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="card shadow border-danger mb-4" th:if="${client.actif}">
+                <div class="card-header py-3 bg-danger text-white">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-exclamation-triangle me-1"></i>Zone de danger
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">Désactiver ce client empêchera toute nouvelle commande pour celui-ci.</p>
+                    <form th:action="@{/clients/{id}/desactiver(id=${client.idClient})}" method="post"
+                          onsubmit="return confirm('Êtes-vous sûr de vouloir désactiver ce client ?')">
+                        <button type="submit" class="btn btn-danger w-100">
+                            <i class="fas fa-ban me-1"></i>Désactiver le client
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Réactiver -->
+            <div class="card shadow border-success mb-4" th:if="${!client.actif}">
+                <div class="card-header py-3 bg-success text-white">
+                    <h6 class="m-0 font-weight-bold">
+                        <i class="fas fa-check-circle me-1"></i>Réactivation
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">Réactiver ce client pour permettre de nouvelles commandes.</p>
+                    <form th:action="@{/clients/{id}/activer(id=${client.idClient})}" method="post">
+                        <button type="submit" class="btn btn-success w-100">
+                            <i class="fas fa-check me-1"></i>Réactiver le client
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Rapport Valorisation</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks/rapports}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour
+        </a>
+        <a th:href="@{/stocks/rapports/valorisation/export(mois=${mois},annee=${annee},depotId=${depotId})}" 
+           class="btn btn-success btn-round">
+            <i class="fas fa-file-excel me-2"></i>Export Excel
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Filtres -->
+        <div class="card card-round mb-4">
+            <div class="card-body">
+                <form th:action="@{/stocks/rapports/valorisation}" method="get" class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">Mois</label>
+                        <select name="mois" class="form-select">
+                            <option th:each="m : ${#numbers.sequence(1, 12)}" 
+                                    th:value="${m}" 
+                                    th:selected="${m == mois}"
+                                    th:text="${nomsMois[m]}">Mois</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Année</label>
+                        <select name="annee" class="form-select">
+                            <option th:each="a : ${annees}" th:value="${a}" th:selected="${a == annee}" th:text="${a}">2026</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Dépôt</label>
+                        <select name="depotId" class="form-select">
+                            <option value="">Tous les dépôts</option>
+                            <option th:each="depot : ${depots}" 
+                                    th:value="${depot.idDepot}" 
+                                    th:selected="${depot.idDepot == depotId}"
+                                    th:text="${depot.nom}">Dépôt</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary btn-round w-100">
+                            <i class="fas fa-search me-1"></i>Filtrer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card card-round bg-success text-white">
+                    <div class="card-body text-center">
+                        <h5 class="mb-1">Valeur FIFO</h5>
+                        <h3 class="mb-0" th:text="${#numbers.formatDecimal(rapport.valeurTotaleFifo, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round bg-danger text-white">
+                    <div class="card-body text-center">
+                        <h5 class="mb-1">Valeur LIFO</h5>
+                        <h3 class="mb-0" th:text="${#numbers.formatDecimal(rapport.valeurTotaleLifo, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round bg-primary text-white">
+                    <div class="card-body text-center">
+                        <h5 class="mb-1">Valeur CMUP</h5>
+                        <h3 class="mb-0" th:text="${#numbers.formatDecimal(rapport.valeurTotaleCmup, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round bg-warning text-dark">
+                    <div class="card-body text-center">
+                        <h5 class="mb-1">Écart FIFO/CMUP</h5>
+                        <h3 class="mb-0">
+                            <span th:text="${#numbers.formatDecimal(rapport.ecartTotalFifoCmup, 0, 'COMMA', 0, 'POINT') + ' MGA'}">0 MGA</span>
+                            <small th:text="'(' + ${#numbers.formatDecimal(rapport.pctEcartFifoCmup, 0, 'COMMA', 2, 'POINT')} + '%)'">(%)</small>
+                        </h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistiques -->
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card card-round">
+                    <div class="card-body text-center">
+                        <h4 class="text-primary" th:text="${rapport.nbArticles}">0</h4>
+                        <p class="mb-0">Articles en stock</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round">
+                    <div class="card-body text-center">
+                        <h4 class="text-warning" th:text="${rapport.nbArticlesAvecEcart}">0</h4>
+                        <p class="mb-0">Avec écarts significatifs</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round">
+                    <div class="card-body text-center">
+                        <h4 class="text-danger" th:text="${rapport.nbArticlesEnRupture}">0</h4>
+                        <p class="mb-0">En rupture</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card card-round">
+                    <div class="card-body text-center">
+                        <h4 class="text-secondary" th:text="${rapport.nbLotsExpires}">0</h4>
+                        <p class="mb-0">Lots expirés</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Détail par article -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fas fa-list me-2"></i>Détail par Article
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="tableValorisation">
+                        <thead class="bg-light">
+                            <tr>
+                                <th>Article</th>
+                                <th>Famille</th>
+                                <th>Méthode</th>
+                                <th class="text-end">Quantité</th>
+                                <th class="text-end">Coût FIFO</th>
+                                <th class="text-end">Coût LIFO</th>
+                                <th class="text-end">Coût CMUP</th>
+                                <th class="text-end">Valeur CMUP</th>
+                                <th class="text-end">Écart F/C</th>
+                                <th class="text-center">Niveau</th>
+                                <th class="text-end">Var. Coût</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="detail : ${rapport.detailArticles}"
+                                th:classappend="${detail.niveauEcart == 'ELEVE'} ? 'table-warning' : ''">
+                                <td>
+                                    <a th:href="@{/stocks/articles/{id}(id=${detail.articleId})}" th:text="${detail.codeArticle}">ART-001</a>
+                                    <br><small class="text-muted" th:text="${detail.designation}">Désignation</small>
+                                </td>
+                                <td th:text="${detail.famille ?: '-'}">Famille</td>
+                                <td>
+                                    <span class="badge bg-info" th:text="${detail.methodeValorisation}">CMUP</span>
+                                </td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(detail.quantiteStock, 0, 'COMMA', 2, 'POINT') + ' ' + detail.unite}">0.00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(detail.coutFifo, 0, 'COMMA', 2, 'POINT')}">0.00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(detail.coutLifo, 0, 'COMMA', 2, 'POINT')}">0.00</td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(detail.coutCmup, 0, 'COMMA', 2, 'POINT')}">0.00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(detail.valeurCmup, 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="text-end" 
+                                    th:classappend="${detail.ecartFifoCmup > 0} ? 'text-success' : (${detail.ecartFifoCmup < 0} ? 'text-danger' : '')">
+                                    <span th:text="${#numbers.formatDecimal(detail.ecartFifoCmup, 0, 'COMMA', 0, 'POINT')}">0</span>
+                                    <small th:text="'(' + ${#numbers.formatDecimal(detail.pctEcart, 0, 'COMMA', 1, 'POINT')} + '%)'">(%)</small>
+                                </td>
+                                <td class="text-center">
+                                    <span th:switch="${detail.niveauEcart}">
+                                        <span th:case="'FAIBLE'" class="badge bg-success">Faible</span>
+                                        <span th:case="'MOYEN'" class="badge bg-warning">Moyen</span>
+                                        <span th:case="'ELEVE'" class="badge bg-danger">Élevé</span>
+                                    </span>
+                                </td>
+                                <td class="text-end" 
+                                    th:classappend="${detail.variationCout > 0} ? 'text-danger' : (${detail.variationCout < 0} ? 'text-success' : '')">
+                                    <span th:if="${detail.variationCout != 0}">
+                                        <i th:classappend="${detail.variationCout > 0} ? 'fa-arrow-up' : 'fa-arrow-down'" class="fas me-1"></i>
+                                        <span th:text="${#numbers.formatDecimal(detail.pctVariationCout, 0, 'COMMA', 1, 'POINT')} + '%'">0%</span>
+                                    </span>
+                                    <span th:if="${detail.variationCout == 0}" class="text-muted">-</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${rapport.detailArticles == null || rapport.detailArticles.isEmpty()}">
+                                <td colspan="11" class="text-center py-4 text-muted">Aucune donnée pour cette période</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Variations de coût significatives -->
+        <div class="card card-round mt-4" th:if="${rapport.variationsCout != null && !rapport.variationsCout.isEmpty()}">
+            <div class="card-header bg-warning">
+                <div class="card-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Variations de Coût Significatives (> 10%)
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Article</th>
+                                <th class="text-end">Coût Précédent</th>
+                                <th class="text-end">Coût Actuel</th>
+                                <th class="text-end">Variation</th>
+                                <th class="text-center">Sens</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="var : ${rapport.variationsCout}">
+                                <td>
+                                    <span th:text="${var.codeArticle}">ART-001</span>
+                                    <span class="text-muted" th:text="' - ' + ${var.designation}">Désignation</span>
+                                </td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(var.coutPrecedent, 0, 'COMMA', 2, 'POINT') + ' MGA'}">0.00</td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(var.coutActuel, 0, 'COMMA', 2, 'POINT') + ' MGA'}">0.00</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(var.pctVariation, 0, 'COMMA', 1, 'POINT') + '%'}">0%</td>
+                                <td class="text-center">
+                                    <span th:if="${var.sens == 'HAUSSE'}" class="badge bg-danger">
+                                        <i class="fas fa-arrow-up me-1"></i>Hausse
+                                    </span>
+                                    <span th:if="${var.sens == 'BAISSE'}" class="badge bg-success">
+                                        <i class="fas fa-arrow-down me-1"></i>Baisse
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script th:inline="none">
+            $(document).ready(function() {
+                $('#tableValorisation').DataTable({
+                    language: { url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/fr-FR.json' },
+                    order: [[8, 'desc']], // Trier par écart décroissant
+                    pageLength: 25
+                });
+            });
+        </script>
+    </th:block>
+</body>
+</html>

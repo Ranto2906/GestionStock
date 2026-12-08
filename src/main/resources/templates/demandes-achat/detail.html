@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Détail Demande d'achat - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Demande d'achat <span th:text="${demande.numeroDa}" class="text-primary"></span></h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home"><a th:href="@{/}"><i class="icon-home"></i></a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a th:href="@{/demandes-achat}">Demandes d'achat</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item" th:text="${demande.numeroDa}"></li>
+                </ul>
+            </div>
+
+            <!-- Message de succès/erreur -->
+            <div th:if="${param.success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${param.success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${param.error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="row">
+                <!-- Colonne principale -->
+                <div class="col-md-8">
+                    <!-- Informations générales -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h4 class="card-title">Informations générales</h4>
+                                <span class="badge fs-6"
+                                      th:classappend="${demande.statut == 'BROUILLON' ? 'bg-secondary' : (demande.statut == 'SOUMISE' ? 'bg-primary' : (demande.statut == 'EN_APPROBATION' ? 'bg-warning' : (demande.statut == 'APPROUVEE' ? 'bg-success' : (demande.statut == 'REJETEE' ? 'bg-danger' : 'bg-info'))))}"
+                                      th:text="${demande.statut}"></span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <p><strong>Motif:</strong> <span th:text="${demande.motif}"></span></p>
+                                    <p><strong>Département:</strong> 
+                                        <span th:if="${demande.departement}" th:text="${demande.departement.nomDepartement}"></span>
+                                        <span th:unless="${demande.departement}">-</span>
+                                    </p>
+                                    <p><strong>Demandeur:</strong> 
+                                        <span th:if="${demande.demandeur}" th:text="${demande.demandeur.username}"></span>
+                                        <span th:unless="${demande.demandeur}">-</span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Date demande:</strong> 
+                                        <span th:if="${demande.dateDemande}" th:text="${#temporals.format(demande.dateDemande, 'dd/MM/yyyy')}"></span>
+                                        <span th:unless="${demande.dateDemande}">-</span>
+                                    </p>
+                                    <p><strong>Date besoin:</strong> 
+                                        <span th:if="${demande.dateBesoin}" th:text="${#temporals.format(demande.dateBesoin, 'dd/MM/yyyy')}"></span>
+                                        <span th:unless="${demande.dateBesoin}">Non spécifiée</span>
+                                    </p>
+                                    <p><strong>Priorité:</strong> 
+                                        <span class="badge"
+                                              th:classappend="${demande.priorite == 'URGENTE' ? 'bg-danger' : (demande.priorite == 'HAUTE' ? 'bg-warning' : 'bg-secondary')}"
+                                              th:text="${demande.priorite != null ? demande.priorite : 'NORMALE'}"></span>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Site:</strong> 
+                                        <span th:if="${demande.site}" th:text="${demande.site.nom}"></span>
+                                        <span th:unless="${demande.site}">-</span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Dépôt:</strong> 
+                                        <span th:if="${demande.depot}" th:text="${demande.depot.nom}"></span>
+                                        <span th:unless="${demande.depot}">-</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lignes de la demande -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Articles demandés</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Article</th>
+                                            <th>Quantité</th>
+                                            <th>Prix unitaire estimé</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="ligne : ${lignes}" th:if="${lignes != null and !lignes.isEmpty()}">
+                                            <td>
+                                                <strong th:text="${ligne.article.designation}"></strong>
+                                                <br><small class="text-muted" th:text="${ligne.article.codeArticle}"></small>
+                                            </td>
+                                            <td th:text="${ligne.quantiteDemandee + ' ' + (ligne.unite != null ? ligne.unite : '')}"></td>
+                                            <td th:text="${ligne.prixEstime != null ? #numbers.formatDecimal(ligne.prixEstime, 0, 'COMMA', 0, 'POINT') + ' MGA' : '-'}"></td>
+                                            <td th:text="${ligne.prixEstime != null && ligne.quantiteDemandee != null ? #numbers.formatDecimal(ligne.quantiteDemandee * ligne.prixEstime, 0, 'COMMA', 0, 'POINT') + ' MGA' : '-'}"></td>
+                                        </tr>
+                                        <tr th:if="${lignes == null or lignes.isEmpty()}">
+                                            <td colspan="4" class="text-center text-muted">Aucun article</td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot th:if="${demande.montantEstime != null}">
+                                        <tr>
+                                            <td colspan="3" class="text-end"><strong>Montant total estimé:</strong></td>
+                                            <td>
+                                                <strong th:text="${#numbers.formatDecimal(demande.montantEstime, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></strong>
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Colonne latérale -->
+                <div class="col-md-4">
+                    <!-- Actions -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Actions</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <a th:if="${demande.statut == 'BROUILLON'}"
+                                   th:href="@{/demandes-achat/{id}/edit(id=${demande.idDemandeAchat})}" 
+                                   class="btn btn-warning">
+                                    <i class="fa fa-edit"></i> Modifier
+                                </a>
+                                <form th:if="${demande.statut == 'BROUILLON'}" 
+                                      th:action="@{/demandes-achat/{id}/soumettre(id=${demande.idDemandeAchat})}" 
+                                      method="post" style="display:contents;">
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fa fa-paper-plane"></i> Soumettre pour approbation
+                                    </button>
+                                </form>
+                                <form th:if="${demande.statut == 'BROUILLON' || demande.statut == 'SOUMISE'}" 
+                                      th:action="@{/demandes-achat/{id}/annuler(id=${demande.idDemandeAchat})}" 
+                                      method="post" style="display:contents;">
+                                    <button type="submit" class="btn btn-danger" 
+                                            onclick="return confirm('Êtes-vous sûr de vouloir annuler cette demande ?')">
+                                        <i class="fa fa-times"></i> Annuler
+                                    </button>
+                                </form>
+                                <button class="btn btn-outline-secondary" onclick="window.print()">
+                                    <i class="fa fa-print"></i> Imprimer
+                                </button>
+                                <a th:href="@{/demandes-achat}" class="btn btn-secondary">
+                                    <i class="fa fa-arrow-left"></i> Retour à la liste
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Traçabilité -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Traçabilité</h4>
+                        </div>
+                        <div class="card-body">
+                            <small>
+                                <p><strong>Créé par:</strong> 
+                                    <span th:if="${demande.demandeur}" th:text="${demande.demandeur.username}"></span>
+                                    <span th:unless="${demande.demandeur}">-</span>
+                                </p>
+                                <p><strong>Date création:</strong> 
+                                    <span th:if="${demande.createdAt}" th:text="${#temporals.format(demande.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                    <span th:unless="${demande.createdAt}">-</span>
+                                </p>
+                                <p><strong>Dernière mise à jour:</strong> 
+                                    <span th:if="${demande.updatedAt}" th:text="${#temporals.format(demande.updatedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                    <span th:unless="${demande.updatedAt}">-</span>
+                                </p>
+                                <p th:if="${demande.validePar}"><strong>Validé par:</strong> 
+                                    <span th:text="${demande.validePar.username}"></span>
+                                </p>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

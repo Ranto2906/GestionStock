@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Détails Devis</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-file-alt me-2"></i>Devis <span th:text="${devis.numeroDevis}"></span>
+            </h1>
+            <div>
+                <a th:href="@{/ventes/devis}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Retour
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row">
+            <!-- Informations principales -->
+            <div class="col-lg-8">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="m-0 font-weight-bold text-primary">Informations du devis</h6>
+                        <span class="badge fs-6" 
+                              th:classappend="${devis.statut == 'BROUILLON' ? 'bg-secondary' : 
+                                              (devis.statut == 'ENVOYE' ? 'bg-info' : 
+                                              (devis.statut == 'ACCEPTE' ? 'bg-success' : 
+                                              (devis.statut == 'REFUSE' ? 'bg-danger' : 
+                                              (devis.statut == 'EXPIRE' ? 'bg-warning' : 'bg-primary'))))}"
+                              th:text="${devis.statut}">
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>N° Devis:</strong> <span th:text="${devis.numeroDevis}"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Date:</strong> <span th:text="${#temporals.format(devis.dateDevis, 'dd/MM/yyyy')}"></span>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <strong>Client:</strong> <span th:text="${devis.client?.raisonSociale}"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Validité:</strong> <span th:text="${devis.dateValidite != null ? #temporals.format(devis.dateValidite, 'dd/MM/yyyy') : '-'}"></span>
+                            </div>
+                        </div>
+                        <div th:if="${devis.commentaire}" class="mb-3">
+                            <strong>Observations:</strong>
+                            <p class="text-muted mb-0" th:text="${devis.commentaire}"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lignes du devis -->
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Lignes du devis</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Article</th>
+                                        <th class="text-center">Quantité</th>
+                                        <th class="text-end">Prix Unitaire</th>
+                                        <th class="text-center">Remise</th>
+                                        <th class="text-end">Montant HT</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="ligne : ${lignes}">
+                                        <td>
+                                            <div th:text="${ligne.article?.designation}"></div>
+                                            <small class="text-muted" th:text="${ligne.article?.codeArticle}"></small>
+                                        </td>
+                                        <td class="text-center" th:text="${ligne.quantite}"></td>
+                                        <td class="text-end" th:text="${#numbers.formatDecimal(ligne.prixUnitaire, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></td>
+                                        <td class="text-center" th:text="${ligne.remiseLigne} + '%'"></td>
+                                        <td class="text-end">
+                                            <span th:text="${#numbers.formatDecimal(ligne.prixUnitaire * ligne.quantite * (1 - ligne.remiseLigne/100), 0, 'COMMA', 2, 'POINT')}"></span> Ar
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(lignes)}">
+                                        <td colspan="5" class="text-center text-muted">Aucune ligne</td>
+                                    </tr>
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <th colspan="4" class="text-end">Total HT:</th>
+                                        <th class="text-end" th:text="${#numbers.formatDecimal(devis.montantHt ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                    <tr th:if="${devis.tauxRemise != null && devis.tauxRemise > 0}">
+                                        <th colspan="4" class="text-end">Remise globale (<span th:text="${devis.tauxRemise}"></span>%):</th>
+                                        <th class="text-end text-danger">- <span th:text="${#numbers.formatDecimal(devis.montantHt * devis.tauxRemise / 100, 0, 'COMMA', 2, 'POINT')}"></span> Ar</th>
+                                    </tr>
+                                    <tr>
+                                        <th colspan="4" class="text-end">TVA (20%):</th>
+                                        <th class="text-end" th:text="${#numbers.formatDecimal(devis.montantTva ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                    <tr class="table-primary">
+                                        <th colspan="4" class="text-end">Total TTC:</th>
+                                        <th class="text-end fs-5" th:text="${#numbers.formatDecimal(devis.montantTtc ?: 0, 0, 'COMMA', 2, 'POINT')} + ' Ar'"></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="col-lg-4">
+                <div class="card shadow mb-4">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Actions</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <!-- Modifier -->
+                            <a th:if="${devis.statut == 'BROUILLON'}" th:href="@{/ventes/devis/{id}/modifier(id=${devis.idDevisClient})}" class="btn btn-primary">
+                                <i class="fas fa-edit me-1"></i>Modifier
+                            </a>
+
+                            <!-- Envoyer -->
+                            <form th:if="${devis.statut == 'BROUILLON'}" th:action="@{/ventes/devis/{id}/envoyer(id=${devis.idDevisClient})}" method="post">
+                                <button type="submit" class="btn btn-info w-100">
+                                    <i class="fas fa-paper-plane me-1"></i>Envoyer au client
+                                </button>
+                            </form>
+
+                            <!-- Accepter -->
+                            <form th:if="${devis.statut == 'ENVOYE'}" th:action="@{/ventes/devis/{id}/accepter(id=${devis.idDevisClient})}" method="post">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-check me-1"></i>Marquer comme accepté
+                                </button>
+                            </form>
+
+                            <!-- Refuser -->
+                            <form th:if="${devis.statut == 'ENVOYE'}" th:action="@{/ventes/devis/{id}/refuser(id=${devis.idDevisClient})}" method="post">
+                                <button type="submit" class="btn btn-danger w-100">
+                                    <i class="fas fa-times me-1"></i>Marquer comme refusé
+                                </button>
+                            </form>
+
+                            <!-- Convertir en commande -->
+                            <form th:if="${devis.statut == 'ACCEPTE'}" th:action="@{/ventes/devis/{id}/convertir-commande(id=${devis.idDevisClient})}" method="post">
+                                <button type="submit" class="btn btn-success w-100">
+                                    <i class="fas fa-exchange-alt me-1"></i>Convertir en commande
+                                </button>
+                            </form>
+
+                            <!-- Dupliquer -->
+                            <form th:action="@{/ventes/devis/{id}/dupliquer(id=${devis.idDevisClient})}" method="post">
+                                <button type="submit" class="btn btn-secondary w-100">
+                                    <i class="fas fa-copy me-1"></i>Dupliquer
+                                </button>
+                            </form>
+
+                            <!-- PDF -->
+                            <a th:href="@{/ventes/devis/{id}/pdf(id=${devis.idDevisClient})}" class="btn btn-outline-info" target="_blank">
+                                <i class="fas fa-file-pdf me-1"></i>Générer PDF
+                            </a>
+
+                            <!-- Supprimer -->
+                            <form th:if="${devis.statut == 'BROUILLON'}" th:action="@{/ventes/devis/{id}/supprimer(id=${devis.idDevisClient})}" method="post" onsubmit="return confirm('Confirmer la suppression ?')">
+                                <button type="submit" class="btn btn-outline-danger w-100">
+                                    <i class="fas fa-trash me-1"></i>Supprimer
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations client -->
+                <div class="card shadow mb-4" th:if="${devis.client != null}">
+                    <div class="card-header py-3">
+                        <h6 class="m-0 font-weight-bold text-primary">Client</h6>
+                    </div>
+                    <div class="card-body">
+                        <h6 th:text="${devis.client.raisonSociale}"></h6>
+                        <p class="text-muted mb-1" th:if="${devis.client.adresseFacturation}" th:text="${devis.client.adresseFacturation}"></p>
+                        <p class="text-muted mb-1" th:if="${devis.client.contactTelephone}">
+                            <i class="fas fa-phone me-1"></i><span th:text="${devis.client.contactTelephone}"></span>
+                        </p>
+                        <p class="text-muted mb-0" th:if="${devis.client.contactEmail}">
+                            <i class="fas fa-envelope me-1"></i><span th:text="${devis.client.contactEmail}"></span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

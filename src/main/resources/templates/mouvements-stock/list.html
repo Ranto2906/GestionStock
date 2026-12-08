@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Mouvements de Stock</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/mouvements-stock/entree}" class="btn btn-success btn-round me-2">
+            <i class="fas fa-plus-circle me-2"></i>Entrée
+        </a>
+        <a th:href="@{/mouvements-stock/sortie}" class="btn btn-danger btn-round">
+            <i class="fas fa-minus-circle me-2"></i>Sortie
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Alertes -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Search Card -->
+        <div class="card card-round mb-4">
+            <div class="card-body">
+                <form th:action="@{/mouvements-stock}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label">Type de Mouvement</label>
+                        <select name="typeMouvement" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="RECEPTION" th:selected="${param.typeMouvement == 'RECEPTION'}">Réception</option>
+                            <option value="CONSOMMATION" th:selected="${param.typeMouvement == 'CONSOMMATION'}">Consommation</option>
+                            <option value="TRANSFERT" th:selected="${param.typeMouvement == 'TRANSFERT'}">Transfert</option>
+                            <option value="AJUSTEMENT" th:selected="${param.typeMouvement == 'AJUSTEMENT'}">Ajustement</option>
+                            <option value="INVENTAIRE" th:selected="${param.typeMouvement == 'INVENTAIRE'}">Inventaire</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Sens</label>
+                        <select name="sens" class="form-select">
+                            <option value="">Tous</option>
+                            <option value="E" th:selected="${param.sens == 'E'}">Entrée</option>
+                            <option value="S" th:selected="${param.sens == 'S'}">Sortie</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Article</label>
+                        <select name="articleId" class="form-select">
+                            <option value="">Tous</option>
+                            <option th:each="article : ${articles}" th:value="${article.idArticle}" 
+                                    th:text="${article.codeArticle + ' - ' + article.designation}"
+                                    th:selected="${param.articleId == article.idArticle}">Article</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Dépôt</label>
+                        <select name="depotId" class="form-select">
+                            <option value="">Tous</option>
+                            <option th:each="depot : ${depots}" th:value="${depot.idDepot}" 
+                                    th:text="${depot.nom}"
+                                    th:selected="${param.depotId == depot.idDepot}">Dépôt</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-info btn-round">
+                            <i class="fas fa-search me-2"></i>Rechercher
+                        </button>
+                        <a th:href="@{/mouvements-stock}" class="btn btn-secondary btn-round">
+                            <i class="fas fa-times me-2"></i>Réinitialiser
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Mouvements Table -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-head-row">
+                    <div class="card-title">Historique des Mouvements</div>
+                    <div class="card-tools">
+                        <span class="badge bg-info" th:text="${mouvements != null ? #lists.size(mouvements) : 0} + ' mouvement(s)'">0 mouvement(s)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-items-center mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Référence</th>
+                                <th>Sens</th>
+                                <th>Type</th>
+                                <th>Article</th>
+                                <th>Dépôt</th>
+                                <th class="text-end">Quantité</th>
+                                <th class="text-end">Valeur</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="mvt : ${mouvements}">
+                                <td th:text="${#temporals.format(mvt.dateMouvement, 'dd/MM/yyyy HH:mm')}">01/01/2024 10:00</td>
+                                <td>
+                                    <span class="fw-bold" th:text="${mvt.referenceDocument}">MVT001</span>
+                                </td>
+                                <td>
+                                    <span th:class="'badge ' + (${mvt.sens == 'E'} ? 'bg-success' : 'bg-danger')"
+                                          th:text="${mvt.sens == 'E' ? 'ENTRÉE' : 'SORTIE'}">ENTRÉE</span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary" th:text="${mvt.typeMouvement}">RECEPTION</span>
+                                </td>
+                                <td>
+                                    <span th:text="${mvt.article?.codeArticle}">ART001</span>
+                                    <small class="text-muted d-block" th:text="${mvt.article?.designation}">Désignation</small>
+                                </td>
+                                <td th:text="${mvt.depot?.nom}">Dépôt Principal</td>
+                                <td class="text-end">
+                                    <span th:class="'fw-bold ' + (${mvt.sens == 'E'} ? 'text-success' : 'text-danger')"
+                                          th:text="${(mvt.sens == 'E' ? '+' : '-') + #numbers.formatDecimal(mvt.quantite, 1, 2)}">+10.00</span>
+                                    <small class="text-muted d-block" th:text="${mvt.article?.uniteStock}">PCS</small>
+                                </td>
+                                <td class="text-end">
+                                    <span th:text="${mvt.valeur != null ? #numbers.formatDecimal(mvt.valeur, 0, 'COMMA', 0, 'POINT') + ' MGA' : '-'}">0 MGA</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${mouvements == null or #lists.isEmpty(mouvements)}">
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="fas fa-exchange-alt fa-3x mb-3 d-block"></i>
+                                    Aucun mouvement trouvé
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

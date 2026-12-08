@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Signatures BC - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Bons de Commande en attente de signature</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Signatures BC</a></li>
+                </ul>
+            </div>
+
+            <!-- Onglets par type de signature -->
+            <ul class="nav nav-tabs" id="signatureTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="daf-tab" data-bs-toggle="tab" 
+                            data-bs-target="#daf" type="button" role="tab">
+                        <i class="fa fa-signature"></i> Signature DAF
+                        <span class="badge bg-warning ms-1" th:text="${countDAF}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="dg-tab" data-bs-toggle="tab" 
+                            data-bs-target="#dg" type="button" role="tab">
+                        <i class="fa fa-user-tie"></i> Signature DG
+                        <span class="badge bg-danger ms-1" th:text="${countDG}">0</span>
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="historique-tab" data-bs-toggle="tab" 
+                            data-bs-target="#historique" type="button" role="tab">
+                        <i class="fa fa-history"></i> Historique
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="signatureTabsContent">
+                <!-- Tab DAF -->
+                <div class="tab-pane fade show active" id="daf" role="tabpanel">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="alert alert-info">
+                                <i class="fa fa-info-circle"></i>
+                                La signature DAF est requise pour tous les bons de commande.
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-striped" id="tableDAF">
+                                    <thead>
+                                        <tr>
+                                            <th>N° BC</th>
+                                            <th>Fournisseur</th>
+                                            <th>Montant TTC</th>
+                                            <th>Date création</th>
+                                            <th>DA associée</th>
+                                            <th>Créé par</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="bc : ${bcsAttenteDAF}">
+                                            <td>
+                                                <a th:href="@{/bons-commande/{id}(id=${bc.id})}"
+                                                   th:text="${bc.numeroBonCommande}"></a>
+                                            </td>
+                                            <td th:text="${bc.fournisseur.nom}"></td>
+                                            <td th:text="${#numbers.formatDecimal(bc.montantTotal, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                            <td th:text="${#temporals.format(bc.dateCreation, 'dd/MM/yyyy')}"></td>
+                                            <td>
+                                                <a th:href="@{/demandes-achat/{id}(id=${bc.demandeAchat.id})}"
+                                                   th:text="${bc.demandeAchat.numeroDA}"></a>
+                                            </td>
+                                            <td th:text="${bc.creePar.nom}"></td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-sm btn-success"
+                                                            th:onclick="'signerBC(' + ${bc.id} + ', \'DAF\')'">
+                                                        <i class="fa fa-check"></i> Signer
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-danger"
+                                                            th:onclick="'refuserBC(' + ${bc.id} + ', \'DAF\')'">
+                                                        <i class="fa fa-times"></i> Refuser
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab DG -->
+                <div class="tab-pane fade" id="dg" role="tabpanel">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="alert alert-warning">
+                                <i class="fa fa-exclamation-triangle"></i>
+                                La signature DG est requise pour les BC dont le montant dépasse 
+                                <strong th:text="${#numbers.formatDecimal(seuilDG, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></strong>.
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-striped" id="tableDG">
+                                    <thead>
+                                        <tr>
+                                            <th>N° BC</th>
+                                            <th>Fournisseur</th>
+                                            <th>Montant TTC</th>
+                                            <th>Date création</th>
+                                            <th>Signature DAF</th>
+                                            <th>Créé par</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="bc : ${bcsAttenteDG}">
+                                            <td>
+                                                <a th:href="@{/bons-commande/{id}(id=${bc.id})}"
+                                                   th:text="${bc.numeroBonCommande}"></a>
+                                            </td>
+                                            <td th:text="${bc.fournisseur.nom}"></td>
+                                            <td class="text-danger fw-bold" 
+                                                th:text="${#numbers.formatDecimal(bc.montantTotal, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                            <td th:text="${#temporals.format(bc.dateCreation, 'dd/MM/yyyy')}"></td>
+                                            <td>
+                                                <span class="badge bg-success">
+                                                    <i class="fa fa-check"></i> Signé
+                                                </span>
+                                            </td>
+                                            <td th:text="${bc.creePar.nom}"></td>
+                                            <td>
+                                                <div class="btn-group">
+                                                    <button type="button" class="btn btn-sm btn-success"
+                                                            th:onclick="'signerBC(' + ${bc.id} + ', \'DG\')'">
+                                                        <i class="fa fa-check"></i> Signer
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-danger"
+                                                            th:onclick="'refuserBC(' + ${bc.id} + ', \'DG\')'">
+                                                        <i class="fa fa-times"></i> Refuser
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Historique -->
+                <div class="tab-pane fade" id="historique" role="tabpanel">
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-3">
+                                    <input type="date" id="dateDebut" class="form-control" placeholder="Date début">
+                                </div>
+                                <div class="col-md-3">
+                                    <input type="date" id="dateFin" class="form-control" placeholder="Date fin">
+                                </div>
+                                <div class="col-md-2">
+                                    <button class="btn btn-primary" onclick="filtrerHistorique()">
+                                        <i class="fa fa-filter"></i> Filtrer
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-striped" id="tableHistorique">
+                                    <thead>
+                                        <tr>
+                                            <th>N° BC</th>
+                                            <th>Type</th>
+                                            <th>Signataire</th>
+                                            <th>Date</th>
+                                            <th>Statut</th>
+                                            <th>Commentaire</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="signature : ${historiqueSignatures}">
+                                            <td>
+                                                <a th:href="@{/bons-commande/{id}(id=${signature.bonCommande.id})}"
+                                                   th:text="${signature.bonCommande.numeroBonCommande}"></a>
+                                            </td>
+                                            <td>
+                                                <span th:class="${'badge ' + (signature.typeSignature == 'DIRECTEUR_GENERAL' ? 'bg-danger' : 'bg-primary')}"
+                                                      th:text="${signature.typeSignature}"></span>
+                                            </td>
+                                            <td th:text="${signature.signataire.nom}"></td>
+                                            <td th:text="${#temporals.format(signature.dateSignature, 'dd/MM/yyyy HH:mm')}"></td>
+                                            <td>
+                                                <span th:class="${'badge ' + (signature.statut == 'SIGNE' ? 'bg-success' : 'bg-danger')}"
+                                                      th:text="${signature.statut}"></span>
+                                            </td>
+                                            <td th:text="${signature.commentaire ?: signature.motifRefus ?: '-'}"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Signature -->
+<div class="modal fade" id="modalSignature" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="fa fa-signature"></i> Signer le BC</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="bcIdSignature">
+                <input type="hidden" id="typeSignature">
+                <div class="alert alert-info">
+                    <strong>Attention:</strong> En signant ce bon de commande, vous engagez la responsabilité de l'entreprise.
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Commentaire (optionnel)</label>
+                    <textarea id="commentaireSignature" class="form-control" rows="2"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-success" onclick="confirmerSignature()">
+                    <i class="fa fa-check"></i> Confirmer la signature
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Refus -->
+<div class="modal fade" id="modalRefus" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="fa fa-times"></i> Refuser de signer</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="bcIdRefus">
+                <input type="hidden" id="typeRefus">
+                <div class="form-group">
+                    <label class="form-label">Motif du refus <span class="text-danger">*</span></label>
+                    <textarea id="motifRefus" class="form-control" rows="3" required
+                              placeholder="Indiquez le motif de votre refus..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-danger" onclick="confirmerRefus()">
+                    <i class="fa fa-times"></i> Confirmer le refus
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="scripts">
+<script>
+    $(document).ready(function() {
+        $('#tableDAF, #tableDG, #tableHistorique').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+            },
+            pageLength: 10
+        });
+    });
+
+    function signerBC(bcId, type) {
+        $('#bcIdSignature').val(bcId);
+        $('#typeSignature').val(type);
+        $('#commentaireSignature').val('');
+        new bootstrap.Modal(document.getElementById('modalSignature')).show();
+    }
+
+    function confirmerSignature() {
+        const bcId = $('#bcIdSignature').val();
+        const type = $('#typeSignature').val();
+        const commentaire = $('#commentaireSignature').val();
+        
+        fetch('/api/bons-commande/' + bcId + '/signatures', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                typeSignature: type,
+                action: 'SIGNER',
+                commentaire: commentaire
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        });
+    }
+
+    function refuserBC(bcId, type) {
+        $('#bcIdRefus').val(bcId);
+        $('#typeRefus').val(type);
+        $('#motifRefus').val('');
+        new bootstrap.Modal(document.getElementById('modalRefus')).show();
+    }
+
+    function confirmerRefus() {
+        const bcId = $('#bcIdRefus').val();
+        const type = $('#typeRefus').val();
+        const motif = $('#motifRefus').val();
+        
+        if (!motif.trim()) {
+            alert('Le motif de refus est obligatoire');
+            return;
+        }
+        
+        fetch('/api/bons-commande/' + bcId + '/signatures', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                typeSignature: type,
+                action: 'REFUSER',
+                motifRefus: motif
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert(data.message);
+                window.location.reload();
+            } else {
+                alert('Erreur: ' + data.error);
+            }
+        });
+    }
+</script>
+</th:block>
+</body>
+</html>

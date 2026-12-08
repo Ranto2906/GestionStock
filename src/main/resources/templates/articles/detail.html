@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Détail Article</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i></a></li>
+                <li class="breadcrumb-item"><a th:href="@{/articles}">Articles</a></li>
+                <li class="breadcrumb-item active" th:text="${article.codeArticle}">Détail</li>
+            </ol>
+        </nav>
+
+        <div class="row">
+            <!-- Informations principales -->
+            <div class="col-lg-8">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-head-row">
+                            <div class="card-title">
+                                <i class="fas fa-box me-2"></i>
+                                <span th:text="${article.designation}">Désignation Article</span>
+                            </div>
+                            <div class="card-tools">
+                                <span th:class="'badge ' + (${article.actif} ? 'badge-success' : 'badge-danger')"
+                                      th:text="${article.actif} ? 'Actif' : 'Inactif'">Actif</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- Informations générales -->
+                            <div class="col-md-6">
+                                <h6 class="text-muted mb-3"><i class="fas fa-info-circle me-2"></i>Informations Générales</h6>
+                                <table class="table table-borderless table-sm">
+                                    <tr>
+                                        <td class="text-muted" style="width: 40%;">Code Article</td>
+                                        <td class="fw-bold" th:text="${article.codeArticle}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Code Interne</td>
+                                        <td th:text="${article.codeInterne ?: '-'}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Famille</td>
+                                        <td>
+                                            <a th:if="${article.familleArticle != null}" 
+                                               th:href="@{/familles-articles/{id}(id=${article.familleArticle.idFamilleArticle})}"
+                                               th:text="${article.familleArticle.nom}">Famille</a>
+                                            <span th:unless="${article.familleArticle != null}">-</span>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Date création</td>
+                                        <td th:text="${article.createdAt != null} ? ${#temporals.format(article.createdAt, 'dd/MM/yyyy HH:mm')} : '-'">-</td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <!-- Unités et coefficients -->
+                            <div class="col-md-6">
+                                <h6 class="text-muted mb-3"><i class="fas fa-balance-scale me-2"></i>Unités & Coefficients</h6>
+                                <table class="table table-borderless table-sm">
+                                    <tr>
+                                        <td class="text-muted" style="width: 50%;">Unité Stock</td>
+                                        <td class="fw-bold" th:text="${article.uniteStock ?: '-'}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Unité Achat</td>
+                                        <td th:text="${article.uniteAchat ?: '-'}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Unité Vente</td>
+                                        <td th:text="${article.uniteVente ?: '-'}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Coef. Achat/Stock</td>
+                                        <td th:text="${article.coefficientAchatStock ?: '1'}">1</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Coef. Stock/Vente</td>
+                                        <td th:text="${article.coefficientStockVente ?: '1'}">1</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="row">
+                            <!-- Dimensions -->
+                            <div class="col-md-6">
+                                <h6 class="text-muted mb-3"><i class="fas fa-ruler-combined me-2"></i>Dimensions</h6>
+                                <table class="table table-borderless table-sm">
+                                    <tr>
+                                        <td class="text-muted" style="width: 40%;">Poids</td>
+                                        <td th:text="${article.poids != null} ? ${article.poids} + ' kg' : '-'">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Volume</td>
+                                        <td th:text="${article.volume != null} ? ${article.volume} + ' m³' : '-'">-</td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <!-- Niveaux de stock -->
+                            <div class="col-md-6">
+                                <h6 class="text-muted mb-3"><i class="fas fa-warehouse me-2"></i>Niveaux de Stock</h6>
+                                <table class="table table-borderless table-sm">
+                                    <tr>
+                                        <td class="text-muted" style="width: 50%;">Seuil Réappro</td>
+                                        <td th:text="${article.seuilReappro ?: '-'}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Stock Sécurité</td>
+                                        <td th:text="${article.stockSecurite ?: '-'}">-</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Stock Maximum</td>
+                                        <td th:text="${article.stockMax ?: '-'}">-</td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions et informations supplémentaires -->
+            <div class="col-lg-4">
+                <!-- Actions -->
+                <div class="card card-round">
+                    <div class="card-header">
+                        <h4 class="card-title">Actions</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/articles/{id}/edit(id=${article.idArticle})}" class="btn btn-warning">
+                                <i class="fas fa-edit me-2"></i>Modifier
+                            </a>
+                            <a th:href="@{/articles}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Retour à la liste
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Résumé Stock -->
+                <div class="card card-round mt-3">
+                    <div class="card-header">
+                        <h4 class="card-title"><i class="fas fa-chart-bar me-2"></i>Résumé Stock</h4>
+                    </div>
+                    <div class="card-body text-center">
+                        <p class="text-muted">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Les informations de stock sont disponibles dans le module Mouvements Stock.
+                        </p>
+                        <a th:href="@{/mouvements-stock(article=${article.idArticle})}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-exchange-alt me-1"></i>Voir mouvements
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>

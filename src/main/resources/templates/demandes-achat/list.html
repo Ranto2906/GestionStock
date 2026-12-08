@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Demandes d'achat - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête de page -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Demandes d'achat</h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home">
+                        <a th:href="@{/}"><i class="icon-home"></i></a>
+                    </li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Achats</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a href="#">Demandes</a></li>
+                </ul>
+            </div>
+
+            <!-- KPIs -->
+            <div class="row">
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-warning bubble-shadow-small">
+                                        <i class="fa fa-hourglass-half"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">En attente</p>
+                                        <h4 class="card-title" th:text="${stats.enAttente}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-success bubble-shadow-small">
+                                        <i class="fa fa-check-circle"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">Approuvées</p>
+                                        <h4 class="card-title" th:text="${stats.approuvees}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-info bubble-shadow-small">
+                                        <i class="fa fa-shopping-cart"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">En commande</p>
+                                        <h4 class="card-title" th:text="${stats.enCommande}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <div class="card card-stats card-round">
+                        <div class="card-body">
+                            <div class="row align-items-center">
+                                <div class="col-icon">
+                                    <div class="icon-big text-center icon-danger bubble-shadow-small">
+                                        <i class="fa fa-times-circle"></i>
+                                    </div>
+                                </div>
+                                <div class="col col-stats ms-3">
+                                    <div class="numbers">
+                                        <p class="card-category">Rejetées</p>
+                                        <h4 class="card-title" th:text="${stats.rejetees}">0</h4>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtres -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title">Filtres</h4>
+                        <button class="btn btn-sm btn-primary" data-bs-toggle="collapse" data-bs-target="#filterCollapse">
+                            <i class="fa fa-filter"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="collapse show" id="filterCollapse">
+                    <div class="card-body">
+                        <form th:action="@{/demandes-achat}" method="get" class="row">
+                            <div class="col-md-2">
+                                <label class="form-label">Statut</label>
+                                <select name="statut" class="form-select">
+                                    <option value="">Tous</option>
+                                    <option value="BROUILLON">Brouillon</option>
+                                    <option value="SOUMISE">Soumise</option>
+                                    <option value="EN_APPROBATION">En approbation</option>
+                                    <option value="APPROUVEE">Approuvée</option>
+                                    <option value="REJETEE">Rejetée</option>
+                                    <option value="EN_CONSULTATION">En consultation</option>
+                                    <option value="EN_COMMANDE">En commande</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Urgence</label>
+                                <select name="urgence" class="form-select">
+                                    <option value="">Tous</option>
+                                    <option value="NORMAL">Normal</option>
+                                    <option value="URGENT">Urgent</option>
+                                    <option value="TRES_URGENT">Très urgent</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Date début</label>
+                                <input type="date" name="dateDebut" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Date fin</label>
+                                <input type="date" name="dateFin" class="form-control">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Département</label>
+                                <select name="departement" class="form-select">
+                                    <option value="">Tous</option>
+                                    <option th:each="dept : ${departements}" 
+                                            th:value="${dept.idDepartement}" th:text="${dept.nomDepartement}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fa fa-search"></i> Filtrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des demandes -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title">Liste des demandes d'achat</h4>
+                        <a th:href="@{/demandes-achat/new}" class="btn btn-primary">
+                            <i class="fa fa-plus"></i> Nouvelle demande
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table id="tableDA" class="display table table-striped table-hover">
+                            <thead>
+                                <tr>
+                                    <th>N° DA</th>
+                                    <th>Objet</th>
+                                    <th>Demandeur</th>
+                                    <th>Département</th>
+                                    <th>Montant estimé</th>
+                                    <th>Statut</th>
+                                    <th>Urgence</th>
+                                    <th>Date</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="da : ${demandes}">
+                                    <td>
+                                        <a th:href="@{/demandes-achat/{id}(id=${da.idDemandeAchat})}" 
+                                           th:text="${da.numeroDa}" class="fw-bold"></a>
+                                    </td>
+                                    <td th:text="${#strings.abbreviate(da.motif, 40)}"></td>
+                                    <td th:text="${da.demandeur?.username}"></td>
+                                    <td th:text="${da.departement?.nomDepartement}"></td>
+                                    <td th:text="${#numbers.formatDecimal(da.montantEstime, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></td>
+                                    <td>
+                                        <span class="badge" th:classappend="${da.statut == 'BROUILLON' ? 'bg-secondary' : 
+                                            (da.statut == 'SOUMISE' ? 'bg-primary' : 
+                                            (da.statut == 'EN_APPROBATION' ? 'bg-warning' : 
+                                            (da.statut == 'APPROUVEE' ? 'bg-success' : 
+                                            (da.statut == 'REJETEE' ? 'bg-danger' : 'bg-info'))))}"
+                                              th:text="${da.statut}"></span>
+                                    </td>
+                                    <td>
+                                        <span class="badge" th:classappend="${da.priorite == 'TRES_URGENT' ? 'bg-danger' : 
+                                            (da.priorite == 'URGENT' ? 'bg-warning' : 'bg-secondary')}"
+                                              th:text="${da.priorite}"></span>
+                                    </td>
+                                    <td th:text="${#temporals.format(da.createdAt, 'dd/MM/yyyy')}"></td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <a th:href="@{/demandes-achat/{id}(id=${da.idDemandeAchat})}" 
+                                               class="btn btn-sm btn-info" title="Voir">
+                                                <i class="fa fa-eye"></i>
+                                            </a>
+                                            <a th:if="${da.statut == 'BROUILLON'}"
+                                               th:href="@{/demandes-achat/{id}/edit(id=${da.idDemandeAchat})}" 
+                                               class="btn btn-sm btn-warning" title="Modifier">
+                                                <i class="fa fa-edit"></i>
+                                            </a>
+                                            <button th:if="${da.statut == 'BROUILLON'}"
+                                                    type="button" class="btn btn-sm btn-success" 
+                                                    th:onclick="'soumettre(' + ${da.idDemandeAchat} + ')'" title="Soumettre">
+                                                <i class="fa fa-paper-plane"></i>
+                                            </button>
+                                            <a th:if="${da.statut == 'APPROUVEE'}"
+                                               th:href="@{/consultations-proforma/new?da={id}(id=${da.idDemandeAchat})}"
+                                               class="btn btn-sm btn-primary" title="Consultation proforma">
+                                                <i class="fa fa-file-contract"></i>
+                                            </a>
+                                            <button th:if="${da.statut == 'BROUILLON'}"
+                                                    type="button" class="btn btn-sm btn-danger"
+                                                    th:onclick="'supprimer(' + ${da.idDemandeAchat} + ')'" title="Supprimer">
+                                                <i class="fa fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="extraJs">
+<script th:inline="none">
+    $(document).ready(function() {
+        $('#tableDA').DataTable({
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+            },
+            order: [[7, 'desc']],
+            pageLength: 25
+        });
+    });
+
+    function soumettre(id) {
+        if (confirm('Soumettre cette demande pour approbation ?')) {
+            fetch('/api/demandes-achat/' + id + '/soumettre', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Demande soumise avec succès');
+                    window.location.reload();
+                } else {
+                    alert('Erreur: ' + data.error);
+                }
+            });
+        }
+    }
+
+    function supprimer(id) {
+        if (confirm('Voulez-vous vraiment supprimer cette demande ?')) {
+            fetch('/api/demandes-achat/' + id, {
+                method: 'DELETE'
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert('Demande supprimée');
+                    window.location.reload();
+                } else {
+                    alert('Erreur lors de la suppression');
+                }
+            });
+        }
+    }
+</script>
+</th:block>
+</body>
+</html>

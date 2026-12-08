@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout/base}">
+
+<head>
+    <title>Historique Écarts - Article - Gestion Stock</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="d-flex align-items-center justify-content-between">
+            <div>
+                <h2 class="page-title">
+                    <i class="fas fa-history text-info me-2"></i>
+                    Historique des Écarts de Valorisation
+                </h2>
+                <p class="text-muted mb-0">
+                    Article : <strong th:text="${article.codeArticle}">ART001</strong> - 
+                    <span th:text="${article.designation}">Désignation</span>
+                </p>
+            </div>
+            <div class="page-actions">
+                <a th:href="@{/stocks/rapports/ecarts}" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-arrow-left me-1"></i> Retour aux écarts
+                </a>
+                <a th:href="@{/articles/{id}(id=${article.id})}" class="btn btn-outline-primary me-2">
+                    <i class="fas fa-box me-1"></i> Fiche Article
+                </a>
+                <button type="button" class="btn btn-success" onclick="exporterExcel()">
+                    <i class="fas fa-file-excel me-1"></i> Exporter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Article -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-2">
+                    <small class="text-muted d-block">Code Article</small>
+                    <strong th:text="${article.codeArticle}">ART001</strong>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-muted d-block">Désignation</small>
+                    <strong th:text="${article.designation}">Désignation article</strong>
+                </div>
+                <div class="col-md-2">
+                    <small class="text-muted d-block">Famille</small>
+                    <span th:text="${article.famille?.nom ?: 'N/A'}">Famille</span>
+                </div>
+                <div class="col-md-2">
+                    <small class="text-muted d-block">Stock Actuel</small>
+                    <strong th:text="${#numbers.formatDecimal(stockActuel ?: 0, 1, 2)}">0</strong>
+                    <span class="text-muted" th:text="${article.unite?.abreviation}">u</span>
+                </div>
+                <div class="col-md-2">
+                    <small class="text-muted d-block">Valeur Stock</small>
+                    <strong class="text-primary" th:text="${#numbers.formatDecimal(valeurStock ?: 0, 1, 0)}">0</strong>
+                    <span class="text-muted">Ar</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs Tendance -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h6 class="text-muted mb-1">Périodes analysées</h6>
+                    <h3 class="mb-0" th:text="${#lists.size(historique)}">0</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <h6 class="text-info mb-1">Écart moyen FIFO/CMUP</h6>
+                    <h3 class="mb-0 text-info" th:text="${#numbers.formatDecimal(stats?.ecartMoyenPct ?: 0, 1, 2)}">0.00</h3>
+                    <small class="text-muted">%</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <h6 class="text-warning mb-1">Variation coût max</h6>
+                    <h3 class="mb-0 text-warning" th:text="${#numbers.formatDecimal(stats?.variationMax ?: 0, 1, 2)}">0.00</h3>
+                    <small class="text-muted">%</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <h6 class="text-success mb-1">Tendance coût</h6>
+                    <span th:if="${stats?.tendance == 'HAUSSE'}" class="badge bg-danger fs-6">
+                        <i class="fas fa-arrow-up me-1"></i>Hausse
+                    </span>
+                    <span th:if="${stats?.tendance == 'BAISSE'}" class="badge bg-success fs-6">
+                        <i class="fas fa-arrow-down me-1"></i>Baisse
+                    </span>
+                    <span th:if="${stats?.tendance == 'STABLE'}" class="badge bg-secondary fs-6">
+                        <i class="fas fa-minus me-1"></i>Stable
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Graphiques -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-line me-2"></i>Évolution du coût unitaire</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartCout" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-chart-area me-2"></i>Évolution des écarts</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartEcart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau historique -->
+    <div class="card">
+        <div class="card-header">
+            <h6 class="mb-0"><i class="fas fa-table me-2"></i>Historique détaillé</h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table id="tableHistorique" class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Période</th>
+                            <th class="text-end">Quantité</th>
+                            <th class="text-end">Coût FIFO</th>
+                            <th class="text-end">Coût LIFO</th>
+                            <th class="text-end">Coût CMUP</th>
+                            <th class="text-end">Valeur FIFO</th>
+                            <th class="text-end">Valeur CMUP</th>
+                            <th class="text-end">Écart</th>
+                            <th class="text-end">% Écart</th>
+                            <th class="text-center">Var. Coût</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="h : ${historique}">
+                            <td>
+                                <strong th:text="|${h.mois}/${h.annee}|">01/2024</strong>
+                                <span th:if="${h.cloture}" class="badge bg-secondary ms-1">
+                                    <i class="fas fa-lock"></i>
+                                </span>
+                            </td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(h.quantiteStock, 1, 2)}">0</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(h.coutFifo, 1, 2)}">0.00</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(h.coutLifo, 1, 2)}">0.00</td>
+                            <td class="text-end fw-medium" th:text="${#numbers.formatDecimal(h.coutCmup, 1, 2)}">0.00</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(h.valeurFifo, 1, 0)}">0</td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(h.valeurCmup, 1, 0)}">0</td>
+                            <td class="text-end" th:classappend="${h.ecartFifoCmup >= 0 ? 'text-danger' : 'text-success'}">
+                                <span th:text="${h.ecartFifoCmup >= 0 ? '+' : ''}"></span>
+                                <th:block th:text="${#numbers.formatDecimal(h.ecartFifoCmup, 1, 0)}">0</th:block>
+                            </td>
+                            <td class="text-end fw-bold" th:classappend="${Math.abs(h.pctEcartFifoCmup) > 5 ? 'text-danger' : ''}">
+                                <span th:text="${h.pctEcartFifoCmup >= 0 ? '+' : ''}"></span>
+                                <th:block th:text="${#numbers.formatDecimal(h.pctEcartFifoCmup, 1, 2)}">0.00</th:block>%
+                            </td>
+                            <td class="text-center">
+                                <span th:if="${h.variationCout != null and h.variationCout > 0}" class="text-danger">
+                                    <i class="fas fa-arrow-up"></i>
+                                    <span th:text="${#numbers.formatDecimal(h.pctVariation, 1, 1)}">0</span>%
+                                </span>
+                                <span th:if="${h.variationCout != null and h.variationCout < 0}" class="text-success">
+                                    <i class="fas fa-arrow-down"></i>
+                                    <span th:text="${#numbers.formatDecimal(Math.abs(h.pctVariation), 1, 1)}">0</span>%
+                                </span>
+                                <span th:if="${h.variationCout == null or h.variationCout == 0}" class="text-muted">-</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Message si aucune donnée -->
+            <div th:if="${historique == null or #lists.isEmpty(historique)}" class="alert alert-info text-center">
+                <i class="fas fa-info-circle me-2"></i>
+                Aucun historique de valorisation disponible pour cet article
+            </div>
+        </div>
+    </div>
+
+    <!-- Analyse -->
+    <div class="card mt-4" th:if="${historique != null and not #lists.isEmpty(historique)}">
+        <div class="card-header bg-light">
+            <h6 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Analyse automatique</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Observations</h6>
+                    <ul class="list-unstyled">
+                        <li th:if="${stats?.ecartMoyenPct > 5}" class="text-danger mb-2">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Écart moyen FIFO/CMUP élevé (<span th:text="${#numbers.formatDecimal(stats?.ecartMoyenPct, 1, 2)}">0</span>%) - 
+                            Impact significatif sur la marge selon méthode choisie
+                        </li>
+                        <li th:if="${stats?.tendance == 'HAUSSE'}" class="text-warning mb-2">
+                            <i class="fas fa-chart-line me-2"></i>
+                            Tendance haussière du coût - Surveiller l'impact sur la marge brute
+                        </li>
+                        <li th:if="${stats?.variabilite > 15}" class="text-info mb-2">
+                            <i class="fas fa-random me-2"></i>
+                            Forte variabilité du coût - Envisager des contrats d'approvisionnement à prix fixe
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Recommandations</h6>
+                    <ul class="list-unstyled text-muted">
+                        <li class="mb-2">
+                            <i class="fas fa-check me-2 text-success"></i>
+                            Méthode recommandée : <strong th:text="${stats?.methodeRecommandee ?: 'CMUP'}">CMUP</strong>
+                        </li>
+                        <li th:if="${stats?.ecartMoyenPct > 5}" class="mb-2">
+                            <i class="fas fa-check me-2 text-success"></i>
+                            Documenter le choix de méthode pour les auditeurs
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check me-2 text-success"></i>
+                            Fréquence de révision suggérée : mensuelle
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script th:inline="none">
+        $(document).ready(function() {
+            // DataTable
+            $('#tableHistorique').DataTable({
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.4/i18n/fr-FR.json'
+                },
+                order: [[0, 'desc']], // Plus récent en premier
+                pageLength: 12
+            });
+        });
+    </script>
+    <script th:inline="javascript">
+        $(document).ready(function() {
+            var historique = /*[[${historique}]]*/ [];
+            
+            if (historique && historique.length > 0) {
+                // Graphique coût
+                var ctxCout = document.getElementById('chartCout').getContext('2d');
+                new Chart(ctxCout, {
+                    type: 'line',
+                    data: {
+                        labels: historique.map(h => h.mois + '/' + h.annee),
+                        datasets: [{
+                            label: 'Coût FIFO',
+                            data: historique.map(h => h.coutFifo),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'transparent',
+                            tension: 0.4
+                        }, {
+                            label: 'Coût LIFO',
+                            data: historique.map(h => h.coutLifo),
+                            borderColor: '#10b981',
+                            backgroundColor: 'transparent',
+                            tension: 0.4
+                        }, {
+                            label: 'Coût CMUP',
+                            data: historique.map(h => h.coutCmup),
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Coût unitaire (Ar)'
+                                }
+                            }
+                        }
+                    }
+                });
+                
+                // Graphique écart
+                var ctxEcart = document.getElementById('chartEcart').getContext('2d');
+                new Chart(ctxEcart, {
+                    type: 'bar',
+                    data: {
+                        labels: historique.map(h => h.mois + '/' + h.annee),
+                        datasets: [{
+                            label: '% Écart FIFO/CMUP',
+                            data: historique.map(h => h.pctEcartFifoCmup),
+                            backgroundColor: historique.map(h => 
+                                Math.abs(h.pctEcartFifoCmup) > 5 ? '#dc3545' : 
+                                Math.abs(h.pctEcartFifoCmup) > 2 ? '#ffc107' : '#198754'
+                            )
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: 'Écart (%)'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        });
+        
+        function exporterExcel() {
+            var articleId = /*[[${article.id}]]*/ 0;
+            window.location.href = '/stocks/rapports/ecarts/article/' + articleId + '/export';
+        }
+    </script>
+</th:block>
+
+</body>
+</html>

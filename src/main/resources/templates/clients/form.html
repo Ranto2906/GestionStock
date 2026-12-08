@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${client?.idClient != null} ? 'Modifier Client' : 'Nouveau Client'">Client</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb" class="mb-3">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a th:href="@{/}"><i class="fas fa-home"></i></a></li>
+                <li class="breadcrumb-item"><a th:href="@{/clients}">Clients</a></li>
+                <li class="breadcrumb-item active" th:text="${client?.idClient != null} ? 'Modifier' : 'Nouveau'">Nouveau</li>
+            </ol>
+        </nav>
+
+        <form th:action="${client?.idClient != null} ? @{/clients/{id}/update(id=${client.idClient})} : @{/clients/save}" 
+              th:object="${client}" method="post">
+            <div class="row">
+                <!-- Informations principales -->
+                <div class="col-md-8">
+                    <div class="card card-round">
+                        <div class="card-header">
+                            <h4 class="card-title"><i class="fas fa-user me-2"></i>Informations du Client</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="codeClient" class="form-label">Code Client <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="codeClient" th:field="*{codeClient}" 
+                                           th:classappend="${#fields.hasErrors('codeClient')} ? 'is-invalid' : ''" required>
+                                    <div class="invalid-feedback" th:if="${#fields.hasErrors('codeClient')}" th:errors="*{codeClient}">Erreur</div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="typeClient" class="form-label">Type Client <span class="text-danger">*</span></label>
+                                    <select class="form-select" id="typeClient" name="typeClientId" required>
+                                        <option value="">Sélectionner</option>
+                                        <option th:each="type : ${typesClient}" 
+                                                th:value="${type.idTypeClient}" 
+                                                th:selected="${client?.typeClient?.idTypeClient == type.idTypeClient}"
+                                                th:text="${type.libelle}">Type</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="raisonSociale" class="form-label">Raison Sociale <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="raisonSociale" th:field="*{raisonSociale}" 
+                                       th:classappend="${#fields.hasErrors('raisonSociale')} ? 'is-invalid' : ''" required>
+                                <div class="invalid-feedback" th:if="${#fields.hasErrors('raisonSociale')}" th:errors="*{raisonSociale}">Erreur</div>
+                            </div>
+
+                            <h5 class="mt-4 mb-3"><i class="fas fa-map-marker-alt me-2"></i>Adresses</h5>
+                            
+                            <div class="mb-3">
+                                <label for="adresseFacturation" class="form-label">Adresse de Facturation</label>
+                                <textarea class="form-control" id="adresseFacturation" th:field="*{adresseFacturation}" rows="2"></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="adresseLivraison" class="form-label">Adresse de Livraison</label>
+                                <textarea class="form-control" id="adresseLivraison" th:field="*{adresseLivraison}" rows="2"></textarea>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="ville" class="form-label">Ville</label>
+                                    <input type="text" class="form-control" id="ville" th:field="*{ville}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="codePostal" class="form-label">Code Postal</label>
+                                    <input type="text" class="form-control" id="codePostal" th:field="*{codePostal}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="pays" class="form-label">Pays</label>
+                                    <input type="text" class="form-control" id="pays" th:field="*{pays}" value="Madagascar">
+                                </div>
+                            </div>
+
+                            <h5 class="mt-4 mb-3"><i class="fas fa-phone me-2"></i>Contact</h5>
+                            
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="contactNom" class="form-label">Nom du Contact</label>
+                                    <input type="text" class="form-control" id="contactNom" th:field="*{contactNom}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="contactEmail" class="form-label">Email</label>
+                                    <input type="email" class="form-control" id="contactEmail" th:field="*{contactEmail}">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="contactTelephone" class="form-label">Téléphone</label>
+                                    <input type="tel" class="form-control" id="contactTelephone" th:field="*{contactTelephone}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Informations complémentaires -->
+                <div class="col-md-4">
+                    <div class="card card-round">
+                        <div class="card-header">
+                            <h4 class="card-title"><i class="fas fa-cog me-2"></i>Paramètres</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="conditionsPaiement" class="form-label">Conditions de Paiement</label>
+                                <select class="form-select" id="conditionsPaiement" th:field="*{conditionsPaiement}">
+                                    <option value="">Sélectionner</option>
+                                    <option value="COMPTANT">Comptant</option>
+                                    <option value="30_JOURS">30 jours</option>
+                                    <option value="60_JOURS">60 jours</option>
+                                    <option value="90_JOURS">90 jours</option>
+                                    <option value="FIN_DE_MOIS">Fin de mois</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="plafondCredit" class="form-label">Plafond de Crédit (Ar)</label>
+                                <input type="number" step="0.01" class="form-control" id="plafondCredit" th:field="*{plafondCredit}">
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label">Statut</label>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="actif" th:field="*{actif}" checked>
+                                    <label class="form-check-label" for="actif">Client actif</label>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary btn-round">
+                                    <i class="fas fa-save me-2"></i>Enregistrer
+                                </button>
+                                <a th:href="@{/clients}" class="btn btn-secondary btn-round">
+                                    <i class="fas fa-times me-2"></i>Annuler
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </section>
+</body>
+</html>

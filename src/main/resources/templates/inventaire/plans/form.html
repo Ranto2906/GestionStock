@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Nouveau Plan d'Inventaire</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/inventaire/plans}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card card-round">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i class="fas fa-clipboard-list me-2"></i>
+                            <span th:if="${planDTO?.id == null}">Nouveau Plan d'Inventaire</span>
+                            <span th:unless="${planDTO?.id == null}">Modifier Plan d'Inventaire</span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/inventaire/plans}" method="post" th:object="${planDTO}">
+                            <input type="hidden" th:field="*{id}" th:if="${planDTO?.id != null}">
+                            
+                            <div class="row">
+                                <!-- Référence -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Référence <span class="text-danger">*</span></label>
+                                    <input type="text" th:field="*{reference}" class="form-control" required
+                                           placeholder="INV-2024-001">
+                                    <small class="text-muted">Généré automatiquement si vide</small>
+                                </div>
+
+                                <!-- Type d'inventaire -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Type d'inventaire <span class="text-danger">*</span></label>
+                                    <select th:field="*{typeInventaire}" class="form-select" required>
+                                        <option value="">Sélectionner un type</option>
+                                        <option value="COMPLET">Inventaire complet</option>
+                                        <option value="PARTIEL">Inventaire partiel</option>
+                                        <option value="TOURNANT">Inventaire tournant</option>
+                                        <option value="PERMANENT">Inventaire permanent</option>
+                                    </select>
+                                </div>
+
+                                <!-- Date prévue -->
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label">Date prévue <span class="text-danger">*</span></label>
+                                    <input type="date" th:field="*{datePrevue}" class="form-control" required>
+                                </div>
+
+                                <!-- Dépôt -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Dépôt <span class="text-danger">*</span></label>
+                                    <select th:field="*{depotId}" class="form-select" required id="depotSelect">
+                                        <option value="">Sélectionner un dépôt</option>
+                                        <option th:each="depot : ${depots}" 
+                                                th:value="${depot.idDepot}" 
+                                                th:text="${depot.nom}">Dépôt</option>
+                                    </select>
+                                </div>
+
+                                <!-- Famille d'articles (optionnel) -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Famille d'articles (optionnel)</label>
+                                    <select th:field="*{familleId}" class="form-select">
+                                        <option value="">Toutes les familles</option>
+                                        <option th:each="famille : ${familles}" 
+                                                th:value="${famille.idFamilleArticle}" 
+                                                th:text="${famille.nom}">Famille</option>
+                                    </select>
+                                    <small class="text-muted">Laisser vide pour inventorier tous les articles</small>
+                                </div>
+
+                                <!-- Responsable -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Responsable</label>
+                                    <select th:field="*{responsableId}" class="form-select">
+                                        <option value="">Sélectionner un responsable</option>
+                                        <option th:each="user : ${utilisateurs}" 
+                                                th:value="${user.idUtilisateur}" 
+                                                th:text="${user.username}">Utilisateur</option>
+                                    </select>
+                                </div>
+
+                                <!-- Équipe de comptage -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Équipe de comptage</label>
+                                    <select th:field="*{equipeIds}" class="form-select" multiple size="4">
+                                        <option th:each="user : ${utilisateurs}" 
+                                                th:value="${user.idUtilisateur}" 
+                                                th:text="${user.username}">Utilisateur</option>
+                                    </select>
+                                    <small class="text-muted">Ctrl+Clic pour sélectionner plusieurs</small>
+                                </div>
+
+                                <!-- Observations -->
+                                <div class="col-md-12 mb-3">
+                                    <label class="form-label">Instructions / Observations</label>
+                                    <textarea th:field="*{observations}" class="form-control" rows="3"
+                                              placeholder="Instructions particulières pour cet inventaire..."></textarea>
+                                </div>
+                            </div>
+
+                            <!-- Options avancées -->
+                            <div class="card card-round bg-light mb-4">
+                                <div class="card-header py-2">
+                                    <div class="card-title fs-6">Options avancées</div>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="form-check">
+                                                <input type="checkbox" th:field="*{bloquerMouvements}" 
+                                                       class="form-check-input" id="bloquerMouvements">
+                                                <label class="form-check-label" for="bloquerMouvements">
+                                                    Bloquer les mouvements de stock pendant l'inventaire
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check">
+                                                <input type="checkbox" th:field="*{doubleComptage}" 
+                                                       class="form-check-input" id="doubleComptage">
+                                                <label class="form-check-label" for="doubleComptage">
+                                                    Double comptage requis
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check">
+                                                <input type="checkbox" th:field="*{regularisationAuto}" 
+                                                       class="form-check-input" id="regularisationAuto">
+                                                <label class="form-check-label" for="regularisationAuto">
+                                                    Régularisation automatique des écarts
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Sélection des articles (pour inventaire partiel) -->
+                            <div class="card card-round mb-4" id="selectionArticles" style="display: none;">
+                                <div class="card-header py-2">
+                                    <div class="card-head-row">
+                                        <div class="card-title fs-6">Sélection des articles</div>
+                                        <div class="card-tools">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" id="btnToutSelectionner">
+                                                Tout sélectionner
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+                                        <table class="table table-sm table-hover" id="articlesTable">
+                                            <thead class="table-light sticky-top">
+                                                <tr>
+                                                    <th width="40"><input type="checkbox" id="selectAll" class="form-check-input"></th>
+                                                    <th>Code</th>
+                                                    <th>Désignation</th>
+                                                    <th>Famille</th>
+                                                    <th class="text-end">Stock Actuel</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="articlesBody">
+                                                <!-- Chargé dynamiquement -->
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end mt-4">
+                                <a th:href="@{/inventaire/plans}" class="btn btn-secondary me-2">
+                                    <i class="fas fa-times me-2"></i>Annuler
+                                </a>
+                                <button type="submit" class="btn btn-primary btn-round">
+                                    <i class="fas fa-check me-2"></i>Enregistrer le plan
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script th:inline="javascript">
+            $(document).ready(function() {
+                // Afficher la sélection d'articles pour inventaire partiel
+                $('select[name="typeInventaire"]').change(function() {
+                    if ($(this).val() === 'PARTIEL' || $(this).val() === 'TOURNANT') {
+                        $('#selectionArticles').slideDown();
+                        loadArticles();
+                    } else {
+                        $('#selectionArticles').slideUp();
+                    }
+                });
+                
+                // Charger les articles selon le dépôt
+                function loadArticles() {
+                    var depotId = $('#depotSelect').val();
+                    var familleId = $('select[name="familleId"]').val();
+                    
+                    if (depotId) {
+                        $.get('/inventaire/api/articles', {depotId: depotId, familleId: familleId}, function(data) {
+                            var html = '';
+                            data.forEach(function(article) {
+                                html += '<tr>';
+                                html += '<td><input type="checkbox" name="articleIds" value="' + article.id + '" class="form-check-input article-check"></td>';
+                                html += '<td>' + article.code + '</td>';
+                                html += '<td>' + article.designation + '</td>';
+                                html += '<td>' + (article.famille || '-') + '</td>';
+                                html += '<td class="text-end">' + article.stock + '</td>';
+                                html += '</tr>';
+                            });
+                            $('#articlesBody').html(html || '<tr><td colspan="5" class="text-center">Aucun article trouvé</td></tr>');
+                        });
+                    }
+                }
+                
+                $('#depotSelect, select[name="familleId"]').change(loadArticles);
+                
+                // Select all
+                $('#selectAll, #btnToutSelectionner').click(function() {
+                    var checked = $(this).is(':checked') || true;
+                    $('.article-check').prop('checked', checked);
+                });
+                
+                // Initial check
+                if ($('select[name="typeInventaire"]').val() === 'PARTIEL' || $('select[name="typeInventaire"]').val() === 'TOURNANT') {
+                    $('#selectionArticles').show();
+                }
+            });
+        </script>
+    </th:block>
+</body>
+</html>

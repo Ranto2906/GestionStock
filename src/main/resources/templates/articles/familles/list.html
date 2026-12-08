@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layout/main}">
+<head>
+    <title>Familles d'Articles</title>
+</head>
+<body>
+    <section layout:fragment="content">
+        <!-- Page Actions -->
+        <div class="d-flex justify-content-end mb-3">
+            <a th:href="@{/familles-articles/nouveau}" class="btn btn-primary btn-round">
+                <i class="fas fa-plus me-2"></i>Nouvelle Famille
+            </a>
+        </div>
+
+        <!-- Familles Table -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-head-row">
+                    <div class="card-title">Liste des Familles d'Articles</div>
+                    <div class="card-tools">
+                        <span class="badge badge-info" th:text="${familles != null ? familles.size() : 0} + ' famille(s)'">0 famille(s)</span>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-items-center mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Code</th>
+                                <th>Nom</th>
+                                <th>Méthode Valorisation</th>
+                                <th class="text-center">Traçabilité Lot</th>
+                                <th class="text-center">Nb Articles</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="famille : ${familles}">
+                                <td>
+                                    <span class="fw-bold" th:text="${famille.code}">FAM001</span>
+                                </td>
+                                <td th:text="${famille.nom}">Nom de la famille</td>
+                                <td>
+                                    <span class="badge" 
+                                          th:classappend="${famille.methodeValorisation == 'FIFO'} ? 'badge-info' : 
+                                                          (${famille.methodeValorisation == 'LIFO'} ? 'badge-warning' : 
+                                                          (${famille.methodeValorisation == 'CMP'} ? 'badge-success' : 'badge-secondary'))"
+                                          th:text="${famille.methodeValorisation ?: 'Non définie'}">FIFO</span>
+                                </td>
+                                <td class="text-center">
+                                    <span th:class="${famille.tracabiliteLotObligatoire} ? 'text-success' : 'text-muted'">
+                                        <i th:class="${famille.tracabiliteLotObligatoire} ? 'fas fa-check-circle' : 'fas fa-times-circle'"></i>
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <a th:href="@{/articles(famille=${famille.idFamilleArticle})}" class="badge badge-secondary">
+                                        Voir articles
+                                    </a>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a th:href="@{/familles-articles/{id}/modifier(id=${famille.idFamilleArticle})}" 
+                                           class="btn btn-sm btn-warning" title="Modifier">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button type="button" class="btn btn-sm btn-danger btn-delete" 
+                                                th:data-id="${famille.idFamilleArticle}"
+                                                th:data-name="${famille.nom}"
+                                                title="Supprimer">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${familles == null or familles.empty}">
+                                <td colspan="6" class="text-center text-muted py-4">
+                                    <i class="fas fa-folder-open fa-3x mb-3 d-block"></i>
+                                    Aucune famille d'articles trouvée
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div class="modal fade" id="deleteModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Confirmer la suppression</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>Êtes-vous sûr de vouloir supprimer la famille <strong id="familleName"></strong> ?</p>
+                        <p class="text-danger"><small>Cette action est irréversible.</small></p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <form th:action="@{/familles-articles/{id}/supprimer}" method="post" id="deleteForm">
+                            <input type="hidden" name="id" id="deleteId">
+                            <button type="submit" class="btn btn-danger">Supprimer</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script>
+            $(document).ready(function() {
+                // Delete button handler
+                $('.btn-delete').on('click', function() {
+                    if ($(this).is(':disabled')) return;
+                    var id = $(this).data('id');
+                    var name = $(this).data('name');
+                    $('#deleteId').val(id);
+                    $('#familleName').text(name);
+                    $('#deleteForm').attr('action', '/familles-articles/' + id + '/supprimer');
+                    $('#deleteModal').modal('show');
+                });
+            });
+        </script>
+    </th:block>
+</body>
+</html>

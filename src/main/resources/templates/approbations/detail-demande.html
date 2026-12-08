@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+<head>
+    <title>Approbation Demande d'achat - GestionStock</title>
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="container">
+        <div class="page-inner">
+            <!-- En-tête -->
+            <div class="page-header">
+                <h3 class="fw-bold mb-3">Approbation DA <span th:text="${demande.numeroDa}" class="text-primary"></span></h3>
+                <ul class="breadcrumbs mb-3">
+                    <li class="nav-home"><a th:href="@{/}"><i class="icon-home"></i></a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item"><a th:href="@{/approbations}">Approbations</a></li>
+                    <li class="separator"><i class="icon-arrow-right"></i></li>
+                    <li class="nav-item" th:text="${demande.numeroDa}"></li>
+                </ul>
+            </div>
+
+            <!-- Message de succès/erreur -->
+            <div th:if="${param.success}" class="alert alert-success alert-dismissible fade show" role="alert">
+                <span th:text="${param.success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            <div th:if="${param.error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+                <span th:text="${param.error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+
+            <div class="row">
+                <!-- Colonne principale -->
+                <div class="col-md-8">
+                    <!-- Informations générales -->
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <h4 class="card-title">Informations de la demande</h4>
+                                <span class="badge fs-6"
+                                      th:classappend="${demande.statut == 'BROUILLON' ? 'bg-secondary' : (demande.statut == 'SOUMISE' ? 'bg-primary' : (demande.statut == 'EN_APPROBATION' ? 'bg-warning' : (demande.statut == 'APPROUVEE' ? 'bg-success' : (demande.statut == 'REJETEE' ? 'bg-danger' : 'bg-info'))))}"
+                                      th:text="${demande.statut}"></span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <p><strong>Motif:</strong> <span th:text="${demande.motif ?: '-'}"></span></p>
+                                    <p><strong>Département:</strong> 
+                                        <span th:if="${demande.departement}" th:text="${demande.departement.nomDepartement}"></span>
+                                        <span th:unless="${demande.departement}">-</span>
+                                    </p>
+                                    <p><strong>Demandeur:</strong> 
+                                        <span th:if="${demande.demandeur}" th:text="${demande.demandeur.username}"></span>
+                                        <span th:unless="${demande.demandeur}">-</span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Date demande:</strong> 
+                                        <span th:if="${demande.dateDemande}" th:text="${#temporals.format(demande.dateDemande, 'dd/MM/yyyy')}"></span>
+                                        <span th:unless="${demande.dateDemande}">-</span>
+                                    </p>
+                                    <p><strong>Date besoin:</strong> 
+                                        <span th:if="${demande.dateBesoin}" th:text="${#temporals.format(demande.dateBesoin, 'dd/MM/yyyy')}"></span>
+                                        <span th:unless="${demande.dateBesoin}">Non spécifiée</span>
+                                    </p>
+                                    <p><strong>Priorité:</strong> 
+                                        <span class="badge"
+                                              th:classappend="${demande.priorite == 'URGENTE' ? 'bg-danger' : (demande.priorite == 'HAUTE' ? 'bg-warning' : 'bg-secondary')}"
+                                              th:text="${demande.priorite != null ? demande.priorite : 'NORMALE'}"></span>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Site:</strong> 
+                                        <span th:if="${demande.site}" th:text="${demande.site.nom}"></span>
+                                        <span th:unless="${demande.site}">-</span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Dépôt:</strong> 
+                                        <span th:if="${demande.depot}" th:text="${demande.depot.nom}"></span>
+                                        <span th:unless="${demande.depot}">-</span>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="row mt-3" th:if="${demande.montantEstime != null}">
+                                <div class="col-12">
+                                    <div class="alert alert-info mb-0">
+                                        <strong>Montant estimé:</strong> 
+                                        <span th:text="${#numbers.formatDecimal(demande.montantEstime, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lignes de la demande -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Articles demandés</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr>
+                                            <th>Article</th>
+                                            <th>Quantité</th>
+                                            <th>Prix unitaire estimé</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="ligne : ${demande.lignes}" th:if="${demande.lignes != null and !demande.lignes.isEmpty()}">
+                                            <td>
+                                                <strong th:text="${ligne.article?.designation ?: 'Article inconnu'}"></strong>
+                                                <br><small class="text-muted" th:text="${ligne.article?.codeArticle ?: ''}"></small>
+                                            </td>
+                                            <td th:text="${ligne.quantiteDemandee + ' ' + (ligne.unite != null ? ligne.unite : '')}"></td>
+                                            <td th:text="${ligne.prixEstime != null ? #numbers.formatDecimal(ligne.prixEstime, 0, 'COMMA', 0, 'POINT') + ' MGA' : '-'}"></td>
+                                            <td th:text="${ligne.prixEstime != null && ligne.quantiteDemandee != null ? #numbers.formatDecimal(ligne.quantiteDemandee * ligne.prixEstime, 0, 'COMMA', 0, 'POINT') + ' MGA' : '-'}"></td>
+                                        </tr>
+                                        <tr th:if="${demande.lignes == null or demande.lignes.isEmpty()}">
+                                            <td colspan="4" class="text-center text-muted">Aucun article dans cette demande</td>
+                                        </tr>
+                                    </tbody>
+                                    <tfoot th:if="${demande.montantEstime != null}">
+                                        <tr>
+                                            <td colspan="3" class="text-end"><strong>Montant total estimé:</strong></td>
+                                            <td>
+                                                <strong th:text="${#numbers.formatDecimal(demande.montantEstime, 0, 'COMMA', 0, 'POINT')} + ' MGA'"></strong>
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Historique des approbations -->
+                    <div class="card" th:if="${historique != null and !historique.isEmpty()}">
+                        <div class="card-header">
+                            <h4 class="card-title">Historique des validations</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="timeline">
+                                <div th:each="h : ${historique}" class="timeline-item">
+                                    <div class="d-flex">
+                                        <div class="flex-shrink-0">
+                                            <span class="badge rounded-pill me-2"
+                                                  th:classappend="${h.decision == 'APPROUVE' ? 'bg-success' : 'bg-danger'}">
+                                                <i th:class="${h.decision == 'APPROUVE' ? 'fa fa-check' : 'fa fa-times'}"></i>
+                                            </span>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <strong th:text="${h.approbateur?.username ?: 'Utilisateur inconnu'}"></strong>
+                                            <span class="text-muted" th:if="${h.roleApprobateur}">
+                                                (<span th:text="${h.roleApprobateur.nom}"></span>)
+                                            </span>
+                                            <br>
+                                            <small class="text-muted" th:if="${h.dateDecision}" 
+                                                   th:text="${#temporals.format(h.dateDecision, 'dd/MM/yyyy HH:mm')}"></small>
+                                            <p th:if="${h.commentaire}" class="mb-0 mt-1" th:text="${h.commentaire}"></p>
+                                            <p th:if="${h.motifRejet}" class="text-danger mb-0 mt-1">
+                                                <strong>Motif de rejet:</strong> <span th:text="${h.motifRejet}"></span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <hr th:unless="${#lists.size(historique) == 1}">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Colonne latérale -->
+                <div class="col-md-4">
+                    <!-- Actions d'approbation -->
+                    <div class="card" th:if="${demande.statut == 'SOUMISE' || demande.statut == 'EN_APPROBATION'}">
+                        <div class="card-header bg-primary text-white">
+                            <h4 class="card-title mb-0 text-white">Décision</h4>
+                        </div>
+                        <div class="card-body">
+                            <!-- Formulaire d'approbation -->
+                            <form th:action="@{/approbations/demande/{id}/approuver(id=${demande.idDemandeAchat})}" method="post" class="mb-3">
+                                <div class="mb-3">
+                                    <label for="commentaireApprouver" class="form-label">Commentaire (optionnel)</label>
+                                    <textarea id="commentaireApprouver" name="commentaire" class="form-control" rows="2" 
+                                              placeholder="Ajouter un commentaire..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-success w-100" 
+                                        onclick="return confirm('Confirmez-vous l\'approbation de cette demande ?')">
+                                    <i class="fa fa-check me-2"></i>Approuver
+                                </button>
+                            </form>
+
+                            <hr>
+
+                            <!-- Formulaire de rejet -->
+                            <form th:action="@{/approbations/demande/{id}/rejeter(id=${demande.idDemandeAchat})}" method="post">
+                                <div class="mb-3">
+                                    <label for="motifRejet" class="form-label">Motif du rejet <span class="text-danger">*</span></label>
+                                    <textarea id="motifRejet" name="motifRejet" class="form-control" rows="2" 
+                                              placeholder="Indiquer le motif du rejet..." required></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-danger w-100"
+                                        onclick="return confirm('Confirmez-vous le rejet de cette demande ?')">
+                                    <i class="fa fa-times me-2"></i>Rejeter
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Statut si déjà traitée -->
+                    <div class="card" th:if="${demande.statut == 'APPROUVEE' || demande.statut == 'REJETEE'}">
+                        <div class="card-header" 
+                             th:classappend="${demande.statut == 'APPROUVEE' ? 'bg-success' : 'bg-danger'}"
+                             th:style="${demande.statut == 'APPROUVEE' ? 'color: white' : 'color: white'}">
+                            <h4 class="card-title mb-0 text-white" th:text="${demande.statut == 'APPROUVEE' ? 'Demande Approuvée' : 'Demande Rejetée'}"></h4>
+                        </div>
+                        <div class="card-body">
+                            <p th:if="${demande.validePar}">
+                                <strong>Traité par:</strong> <span th:text="${demande.validePar.username}"></span>
+                            </p>
+                            <p class="text-muted">Cette demande a déjà été traitée.</p>
+                        </div>
+                    </div>
+
+                    <!-- Traçabilité -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title">Traçabilité</h4>
+                        </div>
+                        <div class="card-body">
+                            <small>
+                                <p><strong>Demandeur:</strong> 
+                                    <span th:if="${demande.demandeur}" th:text="${demande.demandeur.username}"></span>
+                                    <span th:unless="${demande.demandeur}">-</span>
+                                </p>
+                                <p><strong>Date création:</strong> 
+                                    <span th:if="${demande.createdAt}" th:text="${#temporals.format(demande.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                    <span th:unless="${demande.createdAt}">-</span>
+                                </p>
+                                <p><strong>Dernière mise à jour:</strong> 
+                                    <span th:if="${demande.updatedAt}" th:text="${#temporals.format(demande.updatedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                    <span th:unless="${demande.updatedAt}">-</span>
+                                </p>
+                                <p th:if="${demande.validePar}"><strong>Validé par:</strong> 
+                                    <span th:text="${demande.validePar.username}"></span>
+                                </p>
+                            </small>
+                        </div>
+                    </div>
+
+                    <!-- Bouton retour -->
+                    <div class="d-grid gap-2">
+                        <a th:href="@{/approbations}" class="btn btn-secondary">
+                            <i class="fa fa-arrow-left me-2"></i>Retour aux approbations
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

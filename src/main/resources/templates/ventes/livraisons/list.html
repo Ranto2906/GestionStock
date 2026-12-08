@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/main}">
+
+<head>
+    <title th:text="${pageTitle}">Liste des Livraisons</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container-fluid">
+        <!-- En-tête -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 mb-0 text-gray-800">
+                <i class="fas fa-truck me-2"></i>Livraisons
+            </h1>
+            <div>
+                <a th:href="@{/ventes/livraisons/picking}" class="btn btn-info me-2">
+                    <i class="fas fa-boxes me-1"></i>Picking
+                </a>
+            </div>
+        </div>
+
+        <!-- Messages flash -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Filtres</h6>
+            </div>
+            <div class="card-body">
+                <form th:action="@{/ventes/livraisons}" method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label class="form-label" for="statut">Statut</label>
+                        <select class="form-select" id="statut" name="statut">
+                            <option value="">Tous les statuts</option>
+                            <option value="BROUILLON" th:selected="${statut == 'BROUILLON'}">Brouillon</option>
+                            <option value="PRETE" th:selected="${statut == 'PRETE'}">Prête</option>
+                            <option value="EN_COURS" th:selected="${statut == 'EN_COURS'}">En cours</option>
+                            <option value="LIVREE" th:selected="${statut == 'LIVREE'}">Livrée</option>
+                            <option value="ANNULEE" th:selected="${statut == 'ANNULEE'}">Annulée</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="client">Client</label>
+                        <select class="form-select" id="client" name="clientId">
+                            <option value="">Tous les clients</option>
+                            <option th:each="c : ${clients}" th:value="${c.idClient}" th:text="${c.raisonSociale}"
+                                    th:selected="${clientId == c.idClient}"></option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="dateDebut">Date début</label>
+                        <input type="date" class="form-control" id="dateDebut" name="dateDebut" th:value="${dateDebut}" />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="dateFin">Date fin</label>
+                        <input type="date" class="form-control" id="dateFin" name="dateFin" th:value="${dateFin}" />
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary me-2">
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <a th:href="@{/ventes/livraisons}" class="btn btn-secondary">
+                            <i class="fas fa-undo"></i>
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Statistiques rapides -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-warning shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">À préparer</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${livraisonsAPreprarer ?: 0}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-boxes fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-info shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Prêtes</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${livraisonsPretes ?: 0}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-primary shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">En cours</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${livraisonsEnCours ?: 0}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-truck fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="card border-left-success shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Livrées (mois)</div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800" th:text="${livraisonsLivreesMois ?: 0}">0</div>
+                            </div>
+                            <div class="col-auto">
+                                <i class="fas fa-check-double fa-2x text-gray-300"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des livraisons -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    Liste des livraisons 
+                    <span class="badge bg-secondary ms-2" th:text="${livraisons?.totalElements ?: 0}"></span>
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>N° Livraison</th>
+                                <th>Date</th>
+                                <th>Client</th>
+                                <th>Commande</th>
+                                <th class="text-center">Nb articles</th>
+                                <th class="text-center">Statut</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="liv : ${livraisons}">
+                                <td>
+                                    <a th:href="@{/ventes/livraisons/{id}(id=${liv.idLivraison})}" class="fw-bold"
+                                       th:text="${liv.numeroLivraison}"></a>
+                                </td>
+                                <td th:text="${liv.dateLivraison != null ? #temporals.format(liv.dateLivraison, 'dd/MM/yyyy') : '-'}"></td>
+                                <td th:text="${liv.client?.raisonSociale ?: liv.commande?.client?.raisonSociale}"></td>
+                                <td>
+                                    <a th:if="${liv.commande != null}" 
+                                       th:href="@{/ventes/commandes/{id}(id=${liv.commande.idCommandeClient})}"
+                                       th:text="${liv.commande.numeroCommande}"></a>
+                                </td>
+                                <td class="text-center">-</td>
+                                <td class="text-center">
+                                    <span class="badge"
+                                          th:classappend="${liv.statut == 'EN_PREPARATION' ? 'bg-warning' : 
+                                                          (liv.statut == 'PRETE' ? 'bg-info' : 
+                                                          (liv.statut == 'EN_COURS' ? 'bg-primary' : 
+                                                          (liv.statut == 'LIVREE' ? 'bg-success' : 'bg-danger')))}"
+                                          th:text="${liv.statut}"></span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group btn-group-sm">
+                                        <a th:href="@{/ventes/livraisons/{id}(id=${liv.idLivraison})}" 
+                                           class="btn btn-outline-primary" title="Voir">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a th:if="${liv.statut == 'PRETE' || liv.statut == 'EN_COURS' || liv.statut == 'LIVREE'}" 
+                                           th:href="@{/ventes/livraisons/{id}/bon-livraison(id=${liv.idLivraison})}" 
+                                           class="btn btn-outline-info" title="Bon de livraison" target="_blank">
+                                            <i class="fas fa-file-pdf"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr th:if="${livraisons == null || livraisons.isEmpty()}">
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    <i class="fas fa-inbox fa-2x mb-2"></i>
+                                    <p>Aucune livraison trouvée</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <nav th:if="${livraisons != null && livraisons.totalPages > 1}" aria-label="Navigation">
+                    <ul class="pagination justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${livraisons.first ? 'disabled' : ''}">
+                            <a class="page-link" th:href="@{/ventes/livraisons(page=${livraisons.number - 1}, statut=${statut}, clientId=${clientId})}">
+                                <i class="fas fa-chevron-left"></i>
+                            </a>
+                        </li>
+                        <li th:each="i : ${#numbers.sequence(0, livraisons.totalPages - 1)}" 
+                            class="page-item" th:classappend="${i == livraisons.number ? 'active' : ''}">
+                            <a class="page-link" th:href="@{/ventes/livraisons(page=${i}, statut=${statut}, clientId=${clientId})}" th:text="${i + 1}"></a>
+                        </li>
+                        <li class="page-item" th:classappend="${livraisons.last ? 'disabled' : ''}">
+                            <a class="page-link" th:href="@{/ventes/livraisons(page=${livraisons.number + 1}, statut=${statut}, clientId=${clientId})}">
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

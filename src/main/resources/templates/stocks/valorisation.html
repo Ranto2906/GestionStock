@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" 
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" 
+      layout:decorate="~{layout/main}">
+<head>
+    <title th:text="${pageTitle}">Valorisation du Stock</title>
+</head>
+<body>
+    <th:block layout:fragment="pageActions">
+        <a th:href="@{/stocks}" class="btn btn-secondary btn-round">
+            <i class="fas fa-arrow-left me-2"></i>Retour
+        </a>
+    </th:block>
+
+    <section layout:fragment="content">
+        <!-- Filtres -->
+        <div class="card card-round mb-4">
+            <div class="card-body">
+                <form th:action="@{/stocks/valorisation}" method="get" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Dépôt</label>
+                        <select name="depotId" class="form-select">
+                            <option value="">Tous les dépôts</option>
+                            <option th:each="depot : ${depots}" th:value="${depot.idDepot}" 
+                                    th:text="${depot.nom}"
+                                    th:selected="${depotSelectionne == depot.idDepot}">Dépôt</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Méthode de valorisation</label>
+                        <select name="methode" class="form-select">
+                            <option value="">Toutes les méthodes</option>
+                            <option th:each="methode : ${methodesValorisation}" 
+                                    th:value="${methode}"
+                                    th:text="${methode.libelle}"
+                                    th:selected="${methodeSelectionnee == methode}">Méthode</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-info btn-round me-2">
+                            <i class="fas fa-filter me-2"></i>Filtrer
+                        </button>
+                        <a th:href="@{/stocks/valorisation}" class="btn btn-secondary btn-round">
+                            <i class="fas fa-times me-2"></i>Reset
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Résumé des totaux -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card card-round bg-success text-white">
+                    <div class="card-body text-center">
+                        <h6>Valeur FIFO</h6>
+                        <h3 th:text="${#numbers.formatDecimal(valeurTotaleFifo, 0, 'COMMA', 0, 'POINT')} + ' MGA'">0 MGA</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-round bg-warning text-white">
+                    <div class="card-body text-center">
+                        <h6>Valeur LIFO</h6>
+                        <h3 th:text="${#numbers.formatDecimal(valeurTotaleLifo, 0, 'COMMA', 0, 'POINT')} + ' MGA'">0 MGA</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card card-round bg-info text-white">
+                    <div class="card-body text-center">
+                        <h6>Valeur CMUP</h6>
+                        <h3 th:text="${#numbers.formatDecimal(valeurTotaleCmup, 0, 'COMMA', 0, 'POINT')} + ' MGA'">0 MGA</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tableau de valorisation -->
+        <div class="card card-round">
+            <div class="card-header">
+                <div class="card-head-row">
+                    <div class="card-title">Valorisation par Article</div>
+                    <div class="card-tools">
+                        <span class="badge badge-info" th:text="${#lists.size(valorisations)} + ' article(s)'">0 article(s)</span>
+                        <button type="button" class="btn btn-sm btn-success btn-round ms-2" id="btnExportExcel">
+                            <i class="fas fa-file-excel me-1"></i>Exporter
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-items-center mb-0" id="tableValorisation">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Code</th>
+                                <th>Désignation</th>
+                                <th class="text-end">Quantité</th>
+                                <th>Méthode</th>
+                                <th class="text-end">Coût FIFO</th>
+                                <th class="text-end">Coût LIFO</th>
+                                <th class="text-end">CMUP</th>
+                                <th class="text-end">Valeur FIFO</th>
+                                <th class="text-end">Valeur LIFO</th>
+                                <th class="text-end">Valeur CMUP</th>
+                                <th class="text-end">Écart FIFO/CMUP</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v : ${valorisations}">
+                                <td>
+                                    <a th:href="@{/stocks/articles/{id}(id=${v.articleId})}" 
+                                       th:text="${v.codeArticle}" class="text-primary fw-bold">ART001</a>
+                                </td>
+                                <td>
+                                    <span th:text="${v.designationArticle}">Désignation</span>
+                                    <small class="text-muted d-block" th:text="${v.uniteStock}">PCS</small>
+                                </td>
+                                <td class="text-end fw-bold" th:text="${#numbers.formatDecimal(v.quantiteTotale, 1, 2)}">100.00</td>
+                                <td>
+                                    <span class="badge badge-primary" th:text="${v.methodeValorisation?.code ?: 'N/A'}">FIFO</span>
+                                </td>
+                                <td class="text-end" th:text="${v.coutFifo != null ? #numbers.formatDecimal(v.coutFifo, 1, 2) : '-'}">100.00</td>
+                                <td class="text-end" th:text="${v.coutLifo != null ? #numbers.formatDecimal(v.coutLifo, 1, 2) : '-'}">110.00</td>
+                                <td class="text-end" th:text="${v.coutCmup != null ? #numbers.formatDecimal(v.coutCmup, 1, 2) : '-'}">105.00</td>
+                                <td class="text-end text-success" th:text="${v.valeurFifo != null ? #numbers.formatDecimal(v.valeurFifo, 0, 'COMMA', 0, 'POINT') : '-'}">10,000</td>
+                                <td class="text-end text-warning" th:text="${v.valeurLifo != null ? #numbers.formatDecimal(v.valeurLifo, 0, 'COMMA', 0, 'POINT') : '-'}">11,000</td>
+                                <td class="text-end text-info" th:text="${v.valeurCmup != null ? #numbers.formatDecimal(v.valeurCmup, 0, 'COMMA', 0, 'POINT') : '-'}">10,500</td>
+                                <td class="text-end">
+                                    <span th:if="${v.ecartFifoVsCmup != null}" 
+                                          th:class="(${v.ecartFifoVsCmup >= 0} ? 'text-success' : 'text-danger')"
+                                          th:text="${(v.ecartFifoVsCmup >= 0 ? '+' : '') + #numbers.formatDecimal(v.ecartFifoVsCmup, 0, 'COMMA', 0, 'POINT')}">-500</span>
+                                    <span th:unless="${v.ecartFifoVsCmup != null}">-</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(valorisations)}">
+                                <td colspan="11" class="text-center text-muted py-4">
+                                    <i class="fas fa-calculator fa-3x mb-3 d-block"></i>
+                                    Aucune valorisation disponible
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="table-light" th:if="${!#lists.isEmpty(valorisations)}">
+                            <tr class="fw-bold">
+                                <td colspan="7" class="text-end">TOTAL:</td>
+                                <td class="text-end text-success" th:text="${#numbers.formatDecimal(valeurTotaleFifo, 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="text-end text-warning" th:text="${#numbers.formatDecimal(valeurTotaleLifo, 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="text-end text-info" th:text="${#numbers.formatDecimal(valeurTotaleCmup, 0, 'COMMA', 0, 'POINT')}">0</td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(valeurTotaleFifo - valeurTotaleCmup, 0, 'COMMA', 0, 'POINT')}">0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Explication des méthodes -->
+        <div class="card card-round mt-4">
+            <div class="card-header">
+                <div class="card-title">Méthodes de Valorisation</div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h5 class="card-title text-success"><i class="fas fa-sort-amount-up me-2"></i>FIFO</h5>
+                                <p class="card-text small">
+                                    <strong>First In First Out</strong><br>
+                                    Les articles les plus anciens sont valorisés en premier. 
+                                    Recommandé pour éviter l'obsolescence.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h5 class="card-title text-warning"><i class="fas fa-sort-amount-down me-2"></i>LIFO</h5>
+                                <p class="card-text small">
+                                    <strong>Last In First Out</strong><br>
+                                    Les articles les plus récents sont valorisés en premier. 
+                                    Impact sur la marge en période d'inflation.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h5 class="card-title text-info"><i class="fas fa-balance-scale me-2"></i>CMUP</h5>
+                                <p class="card-text small">
+                                    <strong>Coût Moyen Unitaire Pondéré</strong><br>
+                                    Moyenne pondérée des coûts d'achat. 
+                                    Lisse les variations de prix.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h5 class="card-title text-danger"><i class="fas fa-calendar-times me-2"></i>FEFO</h5>
+                                <p class="card-text small">
+                                    <strong>First Expired First Out</strong><br>
+                                    Les articles proches de la péremption sortent en premier. 
+                                    Obligatoire pour les périssables.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <th:block layout:fragment="extraJs">
+        <script th:inline="none">
+            $(document).ready(function() {
+                $('#tableValorisation').DataTable({
+                    language: {
+                        url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/fr-FR.json'
+                    },
+                    order: [[0, 'asc']],
+                    pageLength: 25
+                });
+            });
+        </script>
+    </th:block>
+</body>
+</html>
